@@ -111,6 +111,9 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .barra-gravacao{display:flex;align-items:center;gap:10px;background:#f7f0f6;border:1.5px solid var(--roxo);border-radius:999px;padding:9px 14px;margin-top:8px;font-weight:600;color:var(--roxo)}
 .ponto-gravacao{width:11px;height:11px;border-radius:50%;background:#c0392b;animation:pulsar 1s infinite}
 @keyframes pulsar{0%,100%{opacity:1}50%{opacity:.25}}
+.btn-gravando{background:#6C1C65!important;color:#fff!important;animation:anelPulsar 1.2s infinite}
+.btn-gravando svg{fill:#fff!important;stroke:#fff!important}
+@keyframes anelPulsar{0%{box-shadow:0 0 0 0 rgba(108,28,101,.45)}70%{box-shadow:0 0 0 10px rgba(108,28,101,0)}100%{box-shadow:0 0 0 0 rgba(108,28,101,0)}}
 body.escuro .barra-gravacao{background:#2a1a2e}
 .citada{border-left:3px solid var(--roxo);background:rgba(108,28,101,.08);border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:13px}
 .bolha.minha .citada{background:rgba(255,255,255,.18);border-left-color:#fff}
@@ -1135,23 +1138,33 @@ async function alternarGravacao(btn) {
       const fonte = ctxAudio.createMediaStreamSource(stream);
       const analisador = ctxAudio.createAnalyser(); analisador.fftSize = 256;
       fonte.connect(analisador);
-      const dadosOnda = new Uint8Array(analisador.frequencyBinCount);
-      const animarOnda = () => {
+      const dadosOnda = new Uint8Array(analisador.fftSize);
+      const historico = new Array(32).fill(0.08);
+      let ultimoPasso = 0;
+      const animarOnda = agora => {
         if (!gravando) { ctxAudio.close(); return; }
-        analisador.getByteFrequencyData(dadosOnda);
-        const barras = document.querySelectorAll('#onda-gravacao i');
-        barras.forEach((b, i) => {
-          const v = dadosOnda[Math.floor(i / barras.length * dadosOnda.length * 0.7)] / 255;
-          b.style.height = (5 + Math.round(v * 21)) + 'px';
-          b.classList.toggle('feito', v > 0.12);
-        });
+        if (agora - ultimoPasso > 90) {
+          ultimoPasso = agora;
+          analisador.getByteTimeDomainData(dadosOnda);
+          let soma = 0;
+          for (let i = 0; i < dadosOnda.length; i++) {
+            const d = (dadosOnda[i] - 128) / 128; soma += d * d;
+          }
+          const nivel = Math.min(1, Math.sqrt(soma / dadosOnda.length) * 3.2);
+          historico.push(Math.max(0.08, nivel)); historico.shift();
+          const barras = document.querySelectorAll('#onda-gravacao i');
+          barras.forEach((b, i) => {
+            b.style.height = (5 + Math.round(historico[i] * 21)) + 'px';
+            b.classList.add('feito');
+          });
+        }
         requestAnimationFrame(animarOnda);
       };
       animarOnda();
     } catch (e) { /* sem onda animada, a gravação continua */ }
-    btn.style.background = '#6C1C65'; btn.style.color = '#fff';
-    btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-    btn.title = 'A gravar… toca para enviar (máx. 60s)';
+    btn.classList.add('btn-gravando');
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    btn.title = 'Enviar nota de voz'; btn.setAttribute('aria-label', 'Enviar nota de voz');
     mostrarBarraGravacao();
     setTimeout(() => { if (gravando && gravador) gravador.stop(); }, 60000);
   } catch (e) {
