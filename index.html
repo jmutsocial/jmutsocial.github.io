@@ -519,7 +519,7 @@ async function recarregar(forcar) {
     processarFila(false);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
-    if (forcar || assinatura !== ultimoEstado) { ultimoEstado = assinatura; desenhar(); }
+    if ((forcar || assinatura !== ultimoEstado) && !(typeof gravando !== 'undefined' && gravando)) { ultimoEstado = assinatura; desenhar(); }
   } finally { aRecarregar = false; }
 }
 function seloSvg(cor, titulo) {
@@ -1133,7 +1133,7 @@ async function alternarGravacao(btn) {
       leitor.readAsDataURL(blob);
     };
     inicioGravacao = Date.now(); gravando = true;
-    gravador.start();
+    window._streamVoz = stream; gravador.start(250);
     try {
       const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
       const fonte = ctxAudio.createMediaStreamSource(stream);
@@ -1388,8 +1388,12 @@ function vPerfil() {
     <input id="pf-cidade" value="${esc(eu.cidade)}" placeholder="Cidade">
     <input id="pf-pais" value="${esc(eu.pais)}" placeholder="País">
     <input id="pf-igreja" value="${esc(eu.igreja)}" placeholder="Igreja / tabernáculo">
-    <label class="meta">Data de aniversário</label>
-    <input id="pf-aniversario" type="date" value="${esc(eu.aniversario || '')}">
+    <label class="meta">Data de aniversário (dia · mês · ano)</label>
+    <div style="display:flex;gap:8px">
+      <select id="pf-aniv-dia" style="flex:1"><option value="">Dia</option>${Array.from({length:31},(_,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${(eu.aniversario||'').slice(8,10)===String(i+1).padStart(2,'0')?'selected':''}>${i+1}</option>`).join('')}</select>
+      <select id="pf-aniv-mes" style="flex:2"><option value="">Mês</option>${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${(eu.aniversario||'').slice(5,7)===String(i+1).padStart(2,'0')?'selected':''}>${m}</option>`).join('')}</select>
+      <select id="pf-aniv-ano" style="flex:1"><option value="">Ano</option>${Array.from({length:90},(_,i)=>{const a=new Date().getFullYear()-i;return `<option value="${a}" ${(eu.aniversario||'').slice(0,4)==String(a)?'selected':''}>${a}</option>`}).join('')}</select>
+    </div>
     <label class="meta"><input id="pf-ultimo-visto" type="checkbox" style="width:auto" ${eu.mostrarUltimoVisto === false ? '' : 'checked'}> Mostrar o meu último visto</label>
     <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>
     <div class="cartao"><h3>${tr('modoEscuro')} · ${tr('idioma')}</h3>
@@ -1427,7 +1431,8 @@ async function mudarFoto(input) {
 async function guardarPerfil(btn) {
   const campos = { nome: $('#pf-nome').value, bio: $('#pf-bio').value,
     cidade: $('#pf-cidade').value, pais: $('#pf-pais').value, igreja: $('#pf-igreja').value,
-    aniversario: $('#pf-aniversario').value,
+    aniversario: ($('#pf-aniv-dia').value && $('#pf-aniv-mes').value)
+      ? (($('#pf-aniv-ano').value || '2000') + '-' + $('#pf-aniv-mes').value + '-' + $('#pf-aniv-dia').value) : '',
     mostrarUltimoVisto: $('#pf-ultimo-visto').checked };
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('atualizarPerfil', campos);
