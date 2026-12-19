@@ -1089,7 +1089,7 @@ function mostrarBarraGravacao() {
   const linha = document.querySelector('.linha-msg'); if (!linha) return;
   const barra = document.createElement('div');
   barra.className = 'barra-gravacao'; barra.id = 'barra-gravacao';
-  barra.innerHTML = `<button class="btn-mini" title="Cancelar gravação" aria-label="Cancelar gravação" onclick="cancelarNotaVoz()">${ICO_LIXO}</button>
+  barra.innerHTML = `<button class="btn-lixo-msg" style="color:#6C1C65" title="Cancelar gravação" aria-label="Cancelar gravação" onclick="cancelarNotaVoz()">${ICO_LIXO}</button>
     <span id="tempo-gravacao">0:00</span>
     <div class="voz-onda" id="onda-gravacao">${Array.from({length:32},()=>'<i style="height:6px"></i>').join('')}</div>`;
   linha.parentNode.insertBefore(barra, linha);
@@ -1116,7 +1116,8 @@ async function alternarGravacao(btn) {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const partes = [];
-    gravador = new MediaRecorder(stream);
+    try { gravador = new MediaRecorder(stream, { audioBitsPerSecond: 32000 }); }
+    catch (e) { gravador = new MediaRecorder(stream); }
     gravador.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
     gravador.onstop = () => {
       gravando = false; removerBarraGravacao();
@@ -1680,8 +1681,12 @@ if (paramRecuperar) {
   history.replaceState(null, '', location.pathname);
   telaNovaSenha();
 } else if (token) recarregar(); else telaEntrada();
+let ultimaAtualizacao = 0;
 setInterval(() => {
   if (!token || !dados) return;
+  const intervalo = (typeof conversaCom !== 'undefined' && conversaCom) ? 5000 : 12000;
+  if (Date.now() - ultimaAtualizacao < intervalo) return;
+  ultimaAtualizacao = Date.now();
   const ativo = document.activeElement;
   // A escrever: não redesenha por cima (os textos também ficam
   // preservados no desenhar). Em segundo plano continua a
@@ -1690,7 +1695,7 @@ setInterval(() => {
       && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')
       && ativo.value) return;
   recarregar();
-}, 12000);
+}, 1000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && token && dados) recarregar();
 });
