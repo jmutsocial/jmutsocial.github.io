@@ -613,7 +613,7 @@ function vMural() {
     ${souAdmin() ? '<label class="meta"><input type="checkbox" id="post-oficial" style="width:auto"> Publicação oficial da direção</label>' : ''}
     <div class="acoes" style="align-items:center">
       <label class="btn-foto">${ICO_IMAGEM} Foto<input type="file" accept="image/*" class="oculto" onchange="escolherFotoPost(this)"></label>
-      <span class="meta">A foto fica visível por 7 dias.</span>
+      <span class="meta">A publicação fica visível por 24 h.</span>
       <button class="btn" style="margin-left:auto" onclick="publicar(this)">Publicar</button>
     </div></div>` +
     (dados.publicacoes.length ? dados.publicacoes.map(post => {
@@ -624,7 +624,7 @@ function vMural() {
       return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
         ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
         ${imagemPost(post)}
-        ${post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
+        ${meu && post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
         ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
         ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId), tempoRelativo(c.criadoEm))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button class="btn-lixo" title="Apagar comentário" aria-label="Apagar comentário" onclick="apagarComentario('${post.id}','${c.id}')">${ICO_LIXO}</button>` : ''}</p></div>`).join('')}
@@ -880,7 +880,7 @@ function vOracao() {
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
     (dados.oracoes.length ? dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId), tempoRelativo(o.criadoEm))}<p>${esc(o.texto)}</p>
-      ${o.expiraEm ? `<div class="meta expira" data-expira="${o.expiraEm}" style="margin-bottom:6px">${textoExpiracao(o.expiraEm)}</div>` : ''}
+      ${o.membroId === dados.eu.id && o.expiraEm ? `<div class="meta expira" data-expira="${o.expiraEm}" style="margin-bottom:6px">${textoExpiracao(o.expiraEm)}</div>` : ''}
       <div class="acoes" style="align-items:center"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button>
       ${(o.membroId === dados.eu.id || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar pedido" aria-label="Apagar pedido de oração" onclick="apagarOracao('${o.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
     : `<div class="cartao vazio"><b>Ainda não há pedidos de oração</b>Deixa o teu pedido acima e os irmãos intercedem contigo.</div>`);
