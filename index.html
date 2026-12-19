@@ -201,6 +201,12 @@ const VERSICULOS = [
 function versiculoDoDia() {
   const agora = new Date();
   const dia = Math.floor((agora - new Date(agora.getFullYear(), 0, 0)) / 864e5);
+  const citacoes = (typeof dados !== 'undefined' && dados && dados.citacoes) || [];
+  // Dias alternados: versículo, citação do profeta, versículo, citação...
+  if (dia % 2 === 1 && citacoes.length) {
+    const c = citacoes[Math.floor(dia / 2) % citacoes.length];
+    return `<div class="versiculo"><div class="rotulo">CITAÇÃO DO PROFETA</div><p>${esc(c.texto)}</p><div class="ref">Irmão Branham${c.fonte ? ' · ' + esc(c.fonte) : ''}</div></div>`;
+  }
   const v = VERSICULOS[dia % VERSICULOS.length];
   return `<div class="versiculo"><div class="rotulo">VERSÍCULO DO DIA</div><p>${esc(v[0])}</p><div class="ref">${esc(v[1])}</div></div>`;
 }
@@ -875,6 +881,21 @@ async function palavraRemover(id, btn) {
   fim();
 }
 
+async function citacaoAdicionar(btn) {
+  const texto = $('#cit-texto').value.trim(), fonte = $('#cit-fonte').value.trim();
+  if (!texto) { avisar('Escreve a citação.'); return; }
+  const fim = ocupado(btn, 'A guardar…');
+  const d = await api('citacaoAdicionar', { texto, fonte });
+  if (d.ok) { await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
+}
+async function citacaoRemover(id, btn) {
+  if (!await confirmarJMUT('Remover esta citação da lista?')) return;
+  const fim = ocupado(btn, 'A remover…');
+  const d = await api('citacaoRemover', { id });
+  if (d.ok) { dados.citacoes = (dados.citacoes || []).filter(c => c.id !== id); desenhar(); }
+  else { avisar(d.erro); fim(); }
+}
+
 function vOracao() {
   $('#app').innerHTML = `<h2>Oração</h2>
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
@@ -1074,6 +1095,12 @@ function vDirecao() {
       ${m.papel !== 'direcao' && m.id !== dados.eu.id ? `<button class="btn sec peq" onclick="suspenderConta('${m.id}')">Suspender</button>
       <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button>` : ''}
       </div></div>`).join('') +
+    '<h3>Citações do profeta (' + ((dados.citacoes || []).length) + ')</h3>' +
+    '<div class="cartao"><textarea id="cit-texto" rows="3" placeholder="Texto exato da citação..."></textarea>' +
+    '<input id="cit-fonte" placeholder="Fonte (opcional): pregação e data">' +
+    '<div class="acoes"><button class="btn" onclick="citacaoAdicionar(this)">Acrescentar citação</button></div>' +
+    '<p class="meta">Alternam com o versículo do dia no Mural.</p></div>' +
+    ((dados.citacoes || []).map(c => `<div class="cartao"><p>${esc(c.texto)}</p><div class="meta">Irmão Branham${c.fonte ? ' · ' + esc(c.fonte) : ''}</div><div class="acoes"><button class="btn sec peq" onclick="citacaoRemover('${c.id}',this)">Remover</button></div></div>`).join('')) +
     '<h3>Contas suspensas</h3>' + ((dados.suspensos || []).map(m => `<div class="cartao"><b>${esc(m.nome)}</b>
       <div class="meta">${esc(m.email || '')} · ${m.suspensoAte ? 'suspensa até ' + new Date(m.suspensoAte).toLocaleDateString('pt-PT') : 'suspensão por tempo indeterminado'}${m.motivo ? ' · ' + esc(m.motivo) : ''}</div>
       <div class="acoes"><button class="btn peq" onclick="reativarConta('${m.id}',this)">Reativar</button>
