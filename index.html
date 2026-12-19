@@ -519,7 +519,12 @@ async function recarregar(forcar) {
     processarFila(false);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
-    if ((forcar || assinatura !== ultimoEstado) && !(typeof gravando !== 'undefined' && gravando)) { ultimoEstado = assinatura; desenhar(); }
+    const audioATocar = [...document.querySelectorAll('.voz audio')].some(a => !a.paused && !a.ended);
+    if ((forcar || assinatura !== ultimoEstado)
+      && !(typeof gravando !== 'undefined' && gravando) && !audioATocar
+      && !document.querySelector('.jmut-sobreposicao')) {
+      ultimoEstado = assinatura; desenhar();
+    }
   } finally { aRecarregar = false; }
 }
 function seloSvg(cor, titulo) {
@@ -631,6 +636,7 @@ function desenhar() {
       if (limparCampos.has(el.id)) return;
       camposGuardados[el.id] = el.type === 'checkbox' ? el.checked : el.value;
     });
+  const posicaoLeitura = window.scrollY;
   const ativoEl = document.activeElement;
   const focoGuardado = (ativoEl && ativoEl.id
     && Object.prototype.hasOwnProperty.call(camposGuardados, ativoEl.id))
@@ -682,6 +688,10 @@ function desenhar() {
     if (el) { el.focus();
       try { el.setSelectionRange(focoGuardado.inicio, focoGuardado.fim); } catch (e) {} }
   }
+  // Atualização oculta: mantém a posição de leitura, exceto quando
+  // a conversa deve descer para a mensagem nova.
+  if (!(vista === 'mensagens' && conversaCom) && Math.abs(window.scrollY - posicaoLeitura) > 2)
+    window.scrollTo(0, posicaoLeitura);
 }
 
 function abrirMenuMais() {
@@ -811,7 +821,7 @@ function recortarQuadrado(ficheiro, ladoMax, limite) {
     const img = new Image();
     img.onerror = () => { avisar('Não consegui ler essa foto. Tenta outra.'); resolve(null); };
     img.onload = () => {
-      const fundo = document.createElement('div');
+      const fundo = document.createElement('div'); fundo.className = 'jmut-sobreposicao';
       fundo.style.cssText = 'position:fixed;inset:0;background:rgba(43,10,40,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:18px';
       fundo.innerHTML = `<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(108,28,101,.35);font-family:Poppins,sans-serif">
         <b style="color:#6C1C65;font-size:17px">Ajusta a foto ao quadrado</b>
@@ -918,7 +928,7 @@ async function amem(id) {
 // ---------- janela elegante JMUT (substitui alert/confirm/prompt do sistema) ----------
 function janelaJMUT(titulo, texto, botoes) {
   return new Promise(resolve => {
-    const fundo = document.createElement('div');
+    const fundo = document.createElement('div'); fundo.className = 'jmut-sobreposicao';
     fundo.style.cssText = 'position:fixed;inset:0;background:rgba(43,10,40,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:22px';
     fundo.innerHTML = `<div style="background:#fff;border-radius:22px;max-width:360px;width:100%;padding:24px;box-shadow:0 18px 50px rgba(108,28,101,.35);font-family:Poppins,sans-serif">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -979,7 +989,7 @@ function vMensagens() {
       ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">
         ${m.respostaTexto ? `<div class="citada"><b>${esc(m.respostaNome || '')}</b><br>${esc(m.respostaTexto)}</div>` : ''}
         ${m.imagem ? `<img class="msg-foto" src="${m.imagem}" alt="Foto" onclick="verImagem(this.src)">` : ''}
-        ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="metadata" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
+        ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="auto" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
           <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
