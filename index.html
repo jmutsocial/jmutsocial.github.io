@@ -220,11 +220,21 @@ function tempoRelativo(iso) {
   if (dias < 7) return 'há ' + dias + (dias === 1 ? ' dia' : ' dias');
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
 }
+// Contagem real: recalculada do instante exato de expiração guardado
+// no servidor, atualizada a cada 30 segundos sem recarregar a página.
+setInterval(() => {
+  document.querySelectorAll('.expira[data-expira]').forEach(el => {
+    el.textContent = textoExpiracao(el.dataset.expira);
+  });
+}, 30000);
 function textoExpiracao(iso) {
-  const dias = Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5);
-  if (dias <= 0) return 'A foto expira hoje.';
-  if (dias === 1) return 'A foto expira amanhã.';
-  return 'A foto expira em ' + dias + ' dias.';
+  const seg = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+  const dias = Math.floor(seg / 86400);
+  if (dias >= 1) return 'Expira em ' + dias + (dias === 1 ? ' dia' : ' dias');
+  const horas = Math.floor(seg / 3600);
+  if (horas >= 1) return 'Expira em ' + horas + ' h';
+  const min = Math.max(1, Math.floor(seg / 60));
+  return 'Expira em ' + min + ' min';
 }
 
 // ---------- poupança de tráfego: fotos/imagens já conhecidas ----------
@@ -614,7 +624,7 @@ function vMural() {
       return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
         ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
         ${imagemPost(post)}
-        ${meu && post.imagem && post.imagemExpiraEm ? `<div class="meta" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
+        ${post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
         ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
         ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId), tempoRelativo(c.criadoEm))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button class="btn-lixo" title="Apagar comentário" aria-label="Apagar comentário" onclick="apagarComentario('${post.id}','${c.id}')">${ICO_LIXO}</button>` : ''}</p></div>`).join('')}
@@ -675,7 +685,7 @@ async function publicar(btn) {
   const oficial = !!$('#post-oficial')?.checked;
   const fim = ocupado(btn, 'A publicar…');
   const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, imagem,
-    imagemExpiraEm: imagem ? new Date(Date.now() + 7 * 864e5).toISOString() : null,
+    imagemExpiraEm: new Date(Date.now() + 864e5).toISOString(),
     oficial, criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
   fotoPost = ''; limparCampos.add('novo-post');
   dados.publicacoes.unshift(temp); desenhar();
@@ -840,7 +850,7 @@ function filtrarPalavra() {
   $('#lista-palavra').innerHTML = dados.palavra
     .filter(i => (i.titulo + i.tipo + i.descricao).toLowerCase().includes(q))
     .map(i => `<div class="cartao"><div class="meta">${esc(i.tipo)}${i.criadoEm ? ' · ' + tempoRelativo(i.criadoEm) : ''}</div><b>${esc(i.titulo)}</b>
-      <p>${esc(i.descricao)}</p><a href="${esc(i.link)}" target="_blank" rel="noopener">Abrir</a>
+      <p>${esc(i.descricao)}</p><a class="btn peq" style="display:inline-block;text-decoration:none" href="${esc(i.link)}" target="_blank" rel="noopener">Abrir</a>
       ${souAdmin() ? ` <button class="btn sec peq" onclick="palavraRemover('${i.id}',this)">Remover</button>` : ''}</div>`).join('')
     || '<div class="cartao vazio"><b>Nada encontrado</b>Tenta outra palavra na pesquisa.</div>';
 }
@@ -870,6 +880,7 @@ function vOracao() {
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
     (dados.oracoes.length ? dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId), tempoRelativo(o.criadoEm))}<p>${esc(o.texto)}</p>
+      ${o.expiraEm ? `<div class="meta expira" data-expira="${o.expiraEm}" style="margin-bottom:6px">${textoExpiracao(o.expiraEm)}</div>` : ''}
       <div class="acoes" style="align-items:center"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button>
       ${(o.membroId === dados.eu.id || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar pedido" aria-label="Apagar pedido de oração" onclick="apagarOracao('${o.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
     : `<div class="cartao vazio"><b>Ainda não há pedidos de oração</b>Deixa o teu pedido acima e os irmãos intercedem contigo.</div>`);
