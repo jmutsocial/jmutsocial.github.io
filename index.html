@@ -99,7 +99,11 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .voz-play{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .bolha.minha .voz-play{background:#fff;color:#6C1C65}
 .voz-play svg{width:15px;height:15px;fill:currentColor}
-.voz-barra{flex:1;height:4px;border-radius:99px;background:rgba(108,28,101,.22);overflow:hidden}
+.voz-onda{flex:1;display:flex;align-items:center;gap:2px;height:26px;overflow:hidden}
+.voz-onda i{flex:1;border-radius:99px;background:rgba(108,28,101,.28);min-width:2px}
+.bolha.minha .voz-onda i{background:rgba(255,255,255,.4)}
+.voz-onda i.feito{background:var(--roxo)}
+.bolha.minha .voz-onda i.feito{background:#fff}
 .bolha.minha .voz-barra{background:rgba(255,255,255,.35)}
 .voz-barra i{display:block;height:100%;width:0;background:var(--roxo);border-radius:99px}
 .bolha.minha .voz-barra i{background:#fff}
@@ -972,7 +976,7 @@ function vMensagens() {
       ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">
         ${m.respostaTexto ? `<div class="citada"><b>${esc(m.respostaNome || '')}</b><br>${esc(m.respostaTexto)}</div>` : ''}
         ${m.imagem ? `<img class="msg-foto" src="${m.imagem}" alt="Foto" onclick="verImagem(this.src)">` : ''}
-        ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-barra"><i></i></div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="metadata" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
+        ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="metadata" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
           <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
@@ -1062,10 +1066,11 @@ function alternarAudio(btn) {
 }
 function audioAtualizou(audio) {
   const caixa = audio.closest('.voz'); if (!caixa) return;
-  const barra = caixa.querySelector('.voz-barra i');
+  const barras = caixa.querySelectorAll('.voz-onda i');
   const tempo = caixa.querySelector('.voz-tempo');
   const total = audio.duration && isFinite(audio.duration) ? audio.duration : 0;
-  if (barra && total) barra.style.width = (audio.currentTime / total * 100) + '%';
+  if (barras.length && total) barras.forEach((b,i) =>
+    b.classList.toggle('feito', i / barras.length <= audio.currentTime / total));
   if (tempo) {
     const s = Math.round(audio.paused && audio.currentTime === 0 ? total : audio.currentTime);
     tempo.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -1081,9 +1086,9 @@ function mostrarBarraGravacao() {
   const linha = document.querySelector('.linha-msg'); if (!linha) return;
   const barra = document.createElement('div');
   barra.className = 'barra-gravacao'; barra.id = 'barra-gravacao';
-  barra.innerHTML = `<span class="ponto-gravacao"></span>
-    <span id="tempo-gravacao">0:00</span><span style="font-weight:400">A gravar… toca no microfone para enviar</span>
-    <button class="btn-mini" style="margin-left:auto;font-weight:700" onclick="cancelarNotaVoz()">Cancelar</button>`;
+  barra.innerHTML = `<button class="btn-mini" title="Cancelar gravação" aria-label="Cancelar gravação" onclick="cancelarNotaVoz()">${ICO_LIXO}</button>
+    <span id="tempo-gravacao">0:00</span>
+    <div class="voz-onda" id="onda-gravacao">${Array.from({length:32},()=>'<i style="height:6px"></i>').join('')}</div>`;
   linha.parentNode.insertBefore(barra, linha);
   temporizadorGravacao = setInterval(() => {
     const el = document.getElementById('tempo-gravacao'); if (!el) return;
@@ -1125,6 +1130,25 @@ async function alternarGravacao(btn) {
     };
     inicioGravacao = Date.now(); gravando = true;
     gravador.start();
+    try {
+      const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+      const fonte = ctxAudio.createMediaStreamSource(stream);
+      const analisador = ctxAudio.createAnalyser(); analisador.fftSize = 256;
+      fonte.connect(analisador);
+      const dadosOnda = new Uint8Array(analisador.frequencyBinCount);
+      const animarOnda = () => {
+        if (!gravando) { ctxAudio.close(); return; }
+        analisador.getByteFrequencyData(dadosOnda);
+        const barras = document.querySelectorAll('#onda-gravacao i');
+        barras.forEach((b, i) => {
+          const v = dadosOnda[Math.floor(i / barras.length * dadosOnda.length * 0.7)] / 255;
+          b.style.height = (5 + Math.round(v * 21)) + 'px';
+          b.classList.toggle('feito', v > 0.12);
+        });
+        requestAnimationFrame(animarOnda);
+      };
+      animarOnda();
+    } catch (e) { /* sem onda animada, a gravação continua */ }
     btn.style.background = '#6C1C65'; btn.style.color = '#fff';
     btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     btn.title = 'A gravar… toca para enviar (máx. 60s)';
