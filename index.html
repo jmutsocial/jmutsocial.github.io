@@ -94,6 +94,25 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .btn-lixo-foto{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--roxo);background:#fff;color:#6C1C65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .btn-lixo-foto svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
+.bolha img.msg-foto{width:100%;max-width:260px;border-radius:10px;display:block;cursor:pointer;margin-bottom:4px}
+.bolha audio{width:230px;max-width:100%;height:38px}
+.citada{border-left:3px solid var(--roxo);background:rgba(108,28,101,.08);border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:13px}
+.bolha.minha .citada{background:rgba(255,255,255,.18);border-left-color:#fff}
+.btn-mini{background:none;border:0;color:inherit;opacity:.8;cursor:pointer;font-size:12px;padding:2px 5px;font-family:inherit}
+.btn-mini.ativo{opacity:1;font-weight:700;color:var(--roxo)}
+.bolha.minha .btn-mini.ativo{color:#fff}
+.barra-enquete{height:10px;background:#f0e2ee;border-radius:99px;overflow:hidden;margin:4px 0 8px}
+.barra-enquete i{display:block;height:100%;background:var(--roxo);border-radius:99px}
+body.escuro{--texto:#f2eaf1;--cinza:#b9a7b6;--borda:#4a3347;background:#1d1220;color:var(--texto)}
+body.escuro header,body.escuro nav.abas,body.escuro .cartao,body.escuro #menuMais .folha{background:#2a1a2e}
+body.escuro input,body.escuro textarea,body.escuro select{background:#241627;color:var(--texto)}
+body.escuro .bolha{background:#3a2740}
+body.escuro .versiculo{background:#3a1f3d}
+body.escuro .versiculo p{color:#f2eaf1}
+body.escuro .btn.sec,body.escuro .btn-sec,body.escuro .btn-ico,body.escuro .btn-foto{background:#2a1a2e;color:#e8bfe2}
+body.escuro #menuMais .item{color:var(--texto)}
+body.escuro .aviso{background:#2a1a2e}
+body.escuro nav.abas button.ativa .ico{background:#4a2547}
     /* Botão circular de atualizar: só no computador (no telemóvel puxa-se o ecrã) */
     @media (pointer: coarse) { .btn-atualizar { display: none !important; } }
 </style>
@@ -146,6 +165,44 @@ function ocupado(btn, texto) { if (!btn) return () => {};
   return () => { btn.disabled = false; btn.textContent = antes; }; }
 const souAdmin = () => !preview && dados && (dados.eu.papel === 'admin' || dados.eu.papel === 'direcao');
 const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
+
+// ---------- idioma PT/FR + modo escuro (preferência do aparelho) ----------
+let idioma = localStorage.getItem('jmut_idioma') || 'pt';
+const TEXTOS = {
+  mural:['Mural','Mur'], mensagens:['Mensagens','Messages'], palavra:['Palavra','Parole'],
+  oracao:['Oração','Prière'], perfil:['Perfil','Profil'], alertas:['Alertas','Alertes'],
+  direcao:['Direção','Direction'], acesso:['Acesso','Accès'], instalar:['Instalar','Installer'],
+  ajuda:['Ajuda','Aide'], mais:['Mais','Plus'], eventos:['Eventos','Événements'],
+  maisOpcoes:['Mais opções','Plus d\'options'], enviar:['Enviar','Envoyer'],
+  publicar:['Publicar','Publier'], novaConversa:['Nova conversa','Nouvelle conversation'],
+  voltar:['Voltar','Retour'], foto:['Foto','Photo'], comentar:['Comentar...','Commenter...'],
+  escreveMensagem:['Escreve a mensagem...','Écris le message...'],
+  aEscrever:['a escrever…','en train d\'écrire…'],
+  ultimoVisto:['último visto','vu pour la dernière fois'],
+  aniversariantes:['Aniversariantes de hoje','Anniversaires du jour'],
+  enquete:['Enquete','Sondage'], votar:['Votar','Voter'], votos:['votos','votes'],
+  fixada:['Publicação fixada','Publication épinglée'], denunciar:['Denunciar','Signaler'],
+  modoEscuro:['Modo escuro','Mode sombre'], idioma:['Idioma','Langue'],
+  partilha:['Partilha uma palavra, um testemunho...','Partage une parole, un témoignage...'],
+  visivel24:['A publicação fica visível por 24 h.','La publication reste visible 24 h.'],
+  oficial:['Publicação oficial','Publication officielle'],
+  semMensagens:['Ainda não tens conversas','Tu n\'as pas encore de conversations']
+};
+const tr = k => (TEXTOS[k] ? TEXTOS[k][idioma === 'fr' ? 1 : 0] : k);
+function aplicarTema() {
+  document.body.classList.toggle('escuro',
+    localStorage.getItem('jmut_escuro') === '1');
+}
+function alternarEscuro() {
+  const novo = localStorage.getItem('jmut_escuro') === '1' ? '0' : '1';
+  localStorage.setItem('jmut_escuro', novo); aplicarTema(); desenhar();
+}
+function alternarIdioma() {
+  idioma = idioma === 'fr' ? 'pt' : 'fr';
+  localStorage.setItem('jmut_idioma', idioma);
+  document.documentElement.lang = idioma; desenhar();
+}
+aplicarTema(); document.documentElement.lang = idioma;
 
 // Ícones outline (modelo único da rede; nunca emoji)
 const ICO_LIXO = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>';
@@ -433,7 +490,13 @@ async function recarregar(forcar) {
       d.notificacoes.map(n => [n.id, n.lida]),
       d.oracoes.map(o => [o.id, o.texto, o.apoios, o.meuApoio]),
       d.palavra.map(i => [i.id, i.titulo, i.tipo, i.link, i.descricao]),
-      d.pendentes.map(m => m.id), d.acesso]);
+      d.pendentes.map(m => m.id), d.acesso,
+      (d.digitando || []), (d.enquetes || []).map(e => [e.id, e.totalVotos, e.meuVoto]),
+      (d.eventos || []).map(e => e.id),
+      (d.denuncias || []).map(x => x.id),
+      d.membros.map(m => [m.aniversarioDia, m.ultimoVisto]),
+      d.publicacoes.map(p => p.fixada),
+      d.mensagens.map(m => [m.amens, m.meuAmem])]);
     processarFila(false);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
@@ -569,23 +632,24 @@ function desenhar() {
     acesso:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.5 11.5 8-8M17 6l3 3M14 9l2.5 2.5"/></svg>',
     instalar:'<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>',
     ajuda:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5"/><circle cx="12" cy="17" r=".6"/></svg>',
+    eventos:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     mais:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>'
   };
-  const principais = [['mural','Mural'],['mensagens','Mensagens',naoLidasMsg],['palavra','Palavra'],
-    ['oracao','Oração'],['perfil','Perfil']];
-  const extras = [['alertas','Alertas',naoLidos]];
-  if (souAdmin()) extras.push(['direcao','Direção']);
-  if (souDirecao()) extras.push(['acesso','Acesso']);
-  extras.push(['instalar','Instalar'],['ajuda','Ajuda']);
+  const principais = [['mural',tr('mural')],['mensagens',tr('mensagens'),naoLidasMsg],['palavra',tr('palavra')],
+    ['oracao',tr('oracao')],['perfil',tr('perfil')]];
+  const extras = [['alertas',tr('alertas'),naoLidos],['eventos',tr('eventos')]];
+  if (souAdmin()) extras.push(['direcao',tr('direcao')]);
+  if (souDirecao()) extras.push(['acesso',tr('acesso')]);
+  extras.push(['instalar',tr('instalar')],['ajuda',tr('ajuda')]);
   window._extrasMenu = extras; window._iconesMenu = ICONES;
   const extraAtivo = extras.some(([v]) => v === vista);
   const badgeExtras = naoLidos;
   $('#abas').innerHTML = principais.map(([v, rotulo, badge]) =>
     `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')
-    + `<button class="${extraAtivo ? 'ativa' : ''}" onclick="abrirMenuMais()"><span class="ico">${ICONES.mais}</span>Mais${badgeExtras ? `<span class="badge">${badgeExtras}</span>` : ''}</button>`;
+    + `<button class="${extraAtivo ? 'ativa' : ''}" onclick="abrirMenuMais()"><span class="ico">${ICONES.mais}</span>${tr('mais')}${badgeExtras ? `<span class="badge">${badgeExtras}</span>` : ''}</button>`;
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
      perfil: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
-     instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
+     eventos: vEventos, instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
   for (const id in camposGuardados) {
     const el = document.getElementById(id); if (!el) continue;
     if (el.type === 'checkbox') el.checked = camposGuardados[id];
@@ -593,6 +657,7 @@ function desenhar() {
   }
   limparCampos.clear();
   if (vista === 'palavra' && $('#busca-palavra') && $('#busca-palavra').value) filtrarPalavra();
+  if (vista === 'mensagens' && $('#busca-membros') && $('#busca-membros').value) filtrarConversas();
   if (focoGuardado) {
     const el = document.getElementById(focoGuardado.id);
     if (el) { el.focus();
@@ -602,7 +667,7 @@ function desenhar() {
 
 function abrirMenuMais() {
   const m = $('#menuMais');
-  m.innerHTML = `<div class="folha" onclick="event.stopPropagation()"><h3>Mais opções</h3>`
+  m.innerHTML = `<div class="folha" onclick="event.stopPropagation()"><h3>${tr('maisOpcoes')}</h3>`
     + window._extrasMenu.map(([v, rotulo, badge]) =>
       `<button class="item" onclick="fecharMenuMais();mostrar('${v}')"><span class="ico">${window._iconesMenu[v]}</span>${rotulo}${badge ? ` <span class="badge" style="position:static">${badge}</span>` : ''}</button>`).join('')
     + `</div>`;
@@ -611,31 +676,89 @@ function abrirMenuMais() {
 }
 function fecharMenuMais() { $('#menuMais').classList.add('oculto'); }
 
+function cartaoAniversarios() {
+  const hoje = new Date();
+  const mmdd = String(hoje.getMonth() + 1).padStart(2, '0') + '-'
+    + String(hoje.getDate()).padStart(2, '0');
+  const lista = dados.membros.filter(m => m.aniversarioDia === mmdd);
+  if (!lista.length) return '';
+  return `<div class="versiculo"><div class="rotulo">${tr('aniversariantes').toUpperCase()}</div>`
+    + lista.map(m => `<p style="margin:6px 0"><b>${esc(m.nome)}</b>${m.igreja ? ' · ' + esc(m.igreja) : ''}</p>`).join('')
+    + '</div>';
+}
+function cartoesEnquetes() {
+  return (dados.enquetes || []).map(e => {
+    const total = e.totalVotos || 0;
+    return `<div class="cartao"><div class="meta">${tr('enquete')} · ${tempoRelativo(e.criadoEm)}</div>
+      <b>${esc(e.pergunta)}</b>` + e.opcoes.map(o => {
+      const pct = total ? Math.round(o.votos * 100 / total) : 0;
+      return e.meuVoto
+        ? `<div style="margin-top:8px">${esc(o.texto)} — <b>${pct}%</b> <span class="meta">(${o.votos} ${tr('votos')})</span><div class="barra-enquete"><i style="width:${pct}%"></i></div></div>`
+        : `<div class="acoes"><button class="btn sec peq" onclick="enqueteVotar('${e.id}','${o.id}')">${esc(o.texto)}</button></div>`;
+    }).join('')
+      + `<div class="meta" style="margin-top:6px">${total} ${tr('votos')}${e.meuVoto ? '' : ' · ' + tr('votar')}</div>`
+      + (souAdmin() ? `<div class="acoes"><button class="btn-lixo" title="Apagar enquete" aria-label="Apagar enquete" onclick="enqueteApagar('${e.id}')">${ICO_LIXO}</button></div>` : '')
+      + '</div>';
+  }).join('');
+}
+async function enqueteVotar(enqueteId, opcaoId) {
+  const e = (dados.enquetes || []).find(x => x.id === enqueteId);
+  if (e) { e.meuVoto = opcaoId; e.totalVotos++;
+    const o = e.opcoes.find(x => x.id === opcaoId); if (o) o.votos++; desenhar(); }
+  const d = await api('enqueteVotar', { enqueteId, opcaoId });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
+}
+async function enqueteApagar(id) {
+  if (!await confirmarJMUT('Apagar enquete', 'A enquete e os votos serão removidos.', 'Apagar')) return;
+  dados.enquetes = (dados.enquetes || []).filter(e => e.id !== id); desenhar();
+  const d = await api('enqueteApagar', { enqueteId: id });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
+}
+async function fixarPublicacao(id, fixar) {
+  dados.publicacoes.forEach(p => p.fixada = fixar && p.id === id);
+  dados.publicacoes.sort((a, b) => (b.fixada - a.fixada)
+    || (new Date(b.criadoEm) - new Date(a.criadoEm)));
+  desenhar();
+  const d = await api('fixarPublicacao', { publicacaoId: id, fixar });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
+}
+async function denunciar(tipo, refId) {
+  if (!await confirmarJMUT(tr('denunciar'),
+    idioma === 'fr' ? 'Signaler ce contenu à la direction ?'
+                    : 'Denunciar este conteúdo à direção para análise?',
+    tr('denunciar'))) return;
+  const d = await api('denunciar', { tipo, refId, motivo: '' });
+  avisar(d.ok ? (idioma === 'fr' ? 'Signalement envoyé. Merci.'
+                                : 'Denúncia enviada à direção. Obrigado.')
+              : d.erro);
+}
 function vMural() {
-  $('#app').innerHTML = `<h2>Mural</h2>${versiculoDoDia()}
-    <div class="cartao"><textarea id="novo-post" rows="3" placeholder="Partilha uma palavra, um testemunho..."></textarea>
+  $('#app').innerHTML = `<h2>${tr('mural')}</h2>${versiculoDoDia()}${cartaoAniversarios()}${cartoesEnquetes()}
+    <div class="cartao"><textarea id="novo-post" rows="3" placeholder="${tr('partilha')}"></textarea>
     ${fotoPost ? `<div class="previa-foto"><img src="${fotoPost}" alt="Foto escolhida">
       <button title="Remover foto" aria-label="Remover foto" onclick="removerFotoPost()">${ICO_X}</button></div>` : ''}
     ${souAdmin() ? '<label class="meta"><input type="checkbox" id="post-oficial" style="width:auto"> Publicação oficial da direção</label>' : ''}
     <div class="acoes" style="align-items:center">
       <label class="btn-foto">${ICO_IMAGEM} Foto<input type="file" accept="image/*" class="oculto" onchange="escolherFotoPost(this)"></label>
-      <span class="meta">A publicação fica visível por 24 h.</span>
-      <button class="btn" style="margin-left:auto" onclick="publicar(this)">Publicar</button>
+      <span class="meta">${tr('visivel24')}</span>
+      <button class="btn" style="margin-left:auto" onclick="publicar(this)">${tr('publicar')}</button>
     </div></div>` +
     (dados.publicacoes.length ? dados.publicacoes.map(post => {
       const autor = post.oficial ? { id: post.membroId, nome: 'JMUT', foto: LOGO_ICONE, seloVerificado: true } : membro(post.membroId);
       const meu = post.membroId === dados.eu.id;
-      const meta = [post.oficial ? 'Publicação oficial' : '', tempoRelativo(post.criadoEm)]
+      const meta = [post.fixada ? tr('fixada') : '', post.oficial ? tr('oficial') : '', tempoRelativo(post.criadoEm)]
         .filter(Boolean).join(' · ');
       return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
         ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
         ${imagemPost(post)}
         ${meu && post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
+        ${souAdmin() && !String(post.id).startsWith('temp') ? `<button class="btn sec peq" onclick="fixarPublicacao('${post.id}',${!post.fixada})">${post.fixada ? 'Desfixar' : 'Fixar'}</button>` : ''}
+        ${!meu && !String(post.id).startsWith('temp') ? `<button class="btn-mini" style="color:var(--cinza)" onclick="denunciar('publicacao','${post.id}')">${tr('denunciar')}</button>` : ''}
         ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
         ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId), tempoRelativo(c.criadoEm))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button class="btn-lixo" title="Apagar comentário" aria-label="Apagar comentário" onclick="apagarComentario('${post.id}','${c.id}')">${ICO_LIXO}</button>` : ''}</p></div>`).join('')}
-        <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="Comentar..." onkeydown="if(event.key==='Enter')comentar('${post.id}',this.nextElementSibling)">
-        <button class="btn sec peq" onclick="comentar('${post.id}',this)">Enviar</button></div></div>`;
+        <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="${tr('comentar')}" onkeydown="if(event.key==='Enter')comentar('${post.id}',this.nextElementSibling)">
+        <button class="btn sec peq" onclick="comentar('${post.id}',this)">${tr('enviar')}</button></div></div>`;
     }).join('')
     : `<div class="cartao vazio"><b>Ainda não há publicações</b>Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.</div>`);
 }
@@ -661,27 +784,81 @@ function verImagem(src) {
   $('#fotoTotalImg').src = src;
   $('#fotoTotal').classList.remove('oculto');
 }
-function escolherFotoPost(input) {
-  const f = input.files[0]; if (!f) return;
-  const img = new Image();
-  img.onload = () => {
-    // Qualquer foto é aceite: reduz no aparelho (máx. 1080px)
-    // até ficar leve para a base e para o tráfego (≤280KB).
-    URL.revokeObjectURL(img.src);
-    let foto = '';
-    for (const [lado, qualidade] of [[1080,0.78],[960,0.72],[854,0.66],[720,0.6],[640,0.55],[512,0.5]]) {
-      const escala = Math.min(1, lado / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * escala);
-      c.height = Math.round(img.height * escala);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      foto = c.toDataURL('image/jpeg', qualidade);
-      if (foto.length <= 280000) break;
-    }
-    fotoPost = foto; desenhar();
-  };
-  img.onerror = () => avisar('Não consegui ler essa foto. Tenta outra.');
-  img.src = URL.createObjectURL(f);
+
+// ---------- padrão 1:1: recorte quadrado obrigatório ----------
+// Perfil, mural e mensagens: nenhuma foto entra fora do quadrado.
+function recortarQuadrado(ficheiro, ladoMax, limite) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onerror = () => { avisar('Não consegui ler essa foto. Tenta outra.'); resolve(null); };
+    img.onload = () => {
+      const fundo = document.createElement('div');
+      fundo.style.cssText = 'position:fixed;inset:0;background:rgba(43,10,40,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:18px';
+      fundo.innerHTML = `<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(108,28,101,.35);font-family:Poppins,sans-serif">
+        <b style="color:#6C1C65;font-size:17px">Ajusta a foto ao quadrado</b>
+        <p style="margin:6px 0 14px;color:#555;font-size:13px">Arrasta para posicionar e usa o cursor para ampliar. O padrão da rede é 1:1.</p>
+        <div id="recorte-caixa" style="position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:16px;background:#eee;touch-action:none;cursor:grab">
+          <img id="recorte-img" draggable="false" style="position:absolute;max-width:none;user-select:none;-webkit-user-drag:none">
+        </div>
+        <input id="recorte-zoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%;margin:14px 0 4px;accent-color:#6C1C65">
+        <div style="display:flex;gap:9px;margin-top:10px">
+          <button id="recorte-cancelar" style="flex:1;border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;background:#fff;color:#6C1C65;border:1.5px solid #6C1C65">Cancelar</button>
+          <button id="recorte-usar" style="flex:1;border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;background:#6C1C65;color:#fff;border:0">Usar foto</button>
+        </div></div>`;
+      document.body.appendChild(fundo);
+      const caixa = fundo.querySelector('#recorte-caixa');
+      const el = fundo.querySelector('#recorte-img');
+      const zoom = fundo.querySelector('#recorte-zoom');
+      el.src = img.src;
+      let escalaBase = 1, x = 0, y = 0;
+      function aplicar() {
+        const L = caixa.clientWidth;
+        const esc = escalaBase * parseFloat(zoom.value);
+        const w = img.width * esc, h = img.height * esc;
+        x = Math.min(0, Math.max(L - w, x));
+        y = Math.min(0, Math.max(L - h, y));
+        el.style.width = w + 'px'; el.style.height = h + 'px';
+        el.style.left = x + 'px'; el.style.top = y + 'px';
+      }
+      requestAnimationFrame(() => {
+        const L = caixa.clientWidth;
+        escalaBase = Math.max(L / img.width, L / img.height);
+        x = (L - img.width * escalaBase) / 2;
+        y = (L - img.height * escalaBase) / 2;
+        aplicar();
+      });
+      zoom.oninput = aplicar;
+      let arrastando = null;
+      caixa.onpointerdown = e => { arrastando = { px: e.clientX, py: e.clientY, x, y }; caixa.setPointerCapture(e.pointerId); };
+      caixa.onpointermove = e => { if (!arrastando) return;
+        x = arrastando.x + (e.clientX - arrastando.px);
+        y = arrastando.y + (e.clientY - arrastando.py); aplicar(); };
+      caixa.onpointerup = caixa.onpointercancel = () => { arrastando = null; };
+      fundo.querySelector('#recorte-cancelar').onclick = () => { fundo.remove(); URL.revokeObjectURL(img.src); resolve(null); };
+      fundo.querySelector('#recorte-usar').onclick = () => {
+        const L = caixa.clientWidth;
+        const esc = escalaBase * parseFloat(zoom.value);
+        const sx = -x / esc, sy = -y / esc, ladoOrig = L / esc;
+        let foto = '';
+        for (const [lado, qualidade] of [[ladoMax,0.78],[960,0.72],[854,0.66],[720,0.6],[640,0.55],[512,0.5],[384,0.45]]) {
+          if (lado > ladoMax) continue;
+          const c = document.createElement('canvas');
+          c.width = lado; c.height = lado;
+          c.getContext('2d').drawImage(img, sx, sy, ladoOrig, ladoOrig, 0, 0, lado, lado);
+          foto = c.toDataURL('image/jpeg', qualidade);
+          if (foto.length <= limite) break;
+        }
+        fundo.remove(); URL.revokeObjectURL(img.src); resolve(foto);
+      };
+    };
+    img.src = URL.createObjectURL(ficheiro);
+  });
+}
+
+async function escolherFotoPost(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const foto = await recortarQuadrado(f, 1080, 280000);
+  if (foto) { fotoPost = foto; desenhar(); }
 }
 function removerFotoPost() { fotoPost = ''; desenhar(); }
 async function publicar(btn) {
@@ -763,15 +940,40 @@ async function comentar(id, btn) {
   fim();
 }
 
+let fotoMensagem = '', respostaA = null, ultimoDigitando = 0;
+let gravador = null, gravando = false, inicioGravacao = 0;
+function resumoMensagem(m) {
+  if (m.texto) return m.texto;
+  if (m.audio) return idioma === 'fr' ? 'Note vocale' : 'Nota de voz';
+  if (m.imagem) return 'Foto';
+  return '';
+}
 function vMensagens() {
   if (conversaCom) {
     const outro = membro(conversaCom);
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
-    $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;conversaLidaPara=null;conversaScrollId=null;desenhar()">← Voltar</button>
-      <div style="margin:12px 0">${cabecalhoMembro(outro)}</div>
-      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}<div class="rodape-msg"><span class="hora">${tempoRelativo(m.criadoEm)}</span><button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
-      <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem..." onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
-      <button class="btn" onclick="enviarMensagem(this)">Enviar</button></div>`;
+    const aEscrever = (dados.digitando || []).includes(conversaCom);
+    const visto = outro.ultimoVisto
+      ? tr('ultimoVisto') + ' ' + tempoRelativo(outro.ultimoVisto) : '';
+    $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;conversaLidaPara=null;conversaScrollId=null;respostaA=null;fotoMensagem='';desenhar()">← ${tr('voltar')}</button>
+      <div style="margin:12px 0">${cabecalhoMembro(outro, aEscrever ? tr('aEscrever') : visto)}</div>
+      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">
+        ${m.respostaTexto ? `<div class="citada"><b>${esc(m.respostaNome || '')}</b><br>${esc(m.respostaTexto)}</div>` : ''}
+        ${m.imagem ? `<img class="msg-foto" src="${m.imagem}" alt="Foto" onclick="verImagem(this.src)">` : ''}
+        ${m.audio ? `<audio controls preload="metadata" src="${m.audio}"></audio><div class="hora">${m.audioDuracao || 0}s</div>` : ''}
+        ${m.texto ? esc(m.texto) : ''}
+        <div class="rodape-msg">
+          <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
+          <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
+          <span class="hora">${tempoRelativo(m.criadoEm)}</span>
+          <button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
+      ${respostaA ? `<div class="citada" style="margin-top:8px"><b>${esc(respostaA.nome)}</b><br>${esc(respostaA.texto)} <button class="btn-mini" onclick="respostaA=null;desenhar()">×</button></div>` : ''}
+      ${fotoMensagem ? `<div class="previa-foto"><img src="${fotoMensagem}" alt="Foto escolhida"><button title="Remover foto" aria-label="Remover foto" onclick="fotoMensagem='';desenhar()">${ICO_X}</button></div>` : ''}
+      <div class="linha-msg" style="align-items:center">
+        <label class="btn-ico" title="${tr('foto')}" aria-label="${tr('foto')}">${ICO_IMAGEM}<input type="file" accept="image/*" class="oculto" onchange="escolherFotoMensagem(this)"></label>
+        <button class="btn-ico" id="btn-voz" title="Nota de voz" aria-label="Nota de voz" onclick="alternarGravacao(this)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <input id="nova-msg" placeholder="${tr('escreveMensagem')}" oninput="avisarDigitando()" onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
+        <button class="btn" onclick="enviarMensagem(this)">${tr('enviar')}</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
     if (conversaLidaPara !== conversaCom) {
       conversaLidaPara = conversaCom;
@@ -787,23 +989,101 @@ function vMensagens() {
   const todos = dados.membros.filter(m => m.id !== dados.eu.id);
   const comConversa = todos.filter(m => dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id));
   const outros = novaConversa ? todos : comConversa;
-  $('#app').innerHTML = '<h2>Mensagens</h2>' +
+  $('#app').innerHTML = `<h2>${tr('mensagens')}</h2>
+    <input id="busca-membros" placeholder="${idioma === 'fr' ? 'Rechercher un membre ou un message...' : 'Pesquisar membro ou mensagem...'}" oninput="filtrarConversas()">
+    <div id="lista-conversas">` +
     (novaConversa
-      ? '<button class="btn sec peq" onclick="novaConversa=false;desenhar()">← Voltar às conversas</button><p class="meta">Escolhe com quem queres conversar:</p>'
-      : '<button class="btn peq" onclick="novaConversa=true;desenhar()">Nova conversa</button>') +
+      ? `<button class="btn sec peq" onclick="novaConversa=false;desenhar()">← ${tr('voltar')}</button><p class="meta">Escolhe com quem queres conversar:</p>`
+      : `<button class="btn peq" onclick="novaConversa=true;desenhar()">${tr('novaConversa')}</button>`) +
     (outros.map(m => {
     const conversa = dados.mensagens.filter(x => x.deId === m.id || x.paraId === m.id);
     const ultima = conversa[conversa.length - 1];
     const naoLidas = conversa.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
     const meta = [naoLidas ? naoLidas + ' nova(s)' : '',
                   ultima ? tempoRelativo(ultima.criadoEm) : ''].filter(Boolean).join(' · ');
-    return `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    const busca = (m.nome + ' ' + (m.cidade || '') + ' ' + (m.igreja || '') + ' '
+      + conversa.map(x => x.texto || '').join(' ')).toLowerCase();
+    return `<div class="cartao conversa-item" data-busca="${esc(busca)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="flex:1;cursor:pointer;min-width:0" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, meta)}
-      ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? 'Tu: ' : ''}${esc(ultima.texto)}</div>` : ''}</div>
+      ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? 'Tu: ' : ''}${esc(resumoMensagem(ultima))}</div>` : ''}</div>
       ${ultima ? `<button class="btn-lixo" style="flex:none" title="Apagar conversa" aria-label="Apagar conversa" onclick="apagarConversa('${m.id}')">${ICO_LIXO}</button>` : ''}</div>`;
   }).join('') || (novaConversa
     ? '<div class="cartao vazio"><b>Ainda não há outros membros aprovados</b>Quando a direção aprovar novos irmãos, eles aparecem aqui.</div>'
-    : '<div class="cartao vazio"><b>Ainda não tens conversas</b>Toca em Nova conversa para falares com um irmão.</div>'));
+    : `<div class="cartao vazio"><b>${tr('semMensagens')}</b>Toca em ${tr('novaConversa')} para falares com um irmão.</div>`)) + '</div>';
+}
+function filtrarConversas() {
+  const q = ($('#busca-membros')?.value || '').toLowerCase();
+  document.querySelectorAll('.conversa-item').forEach(el => {
+    el.style.display = el.dataset.busca.includes(q) ? '' : 'none';
+  });
+}
+function avisarDigitando() {
+  const agora = Date.now();
+  if (!conversaCom || agora - ultimoDigitando < 3000) return;
+  ultimoDigitando = agora;
+  api('digitando', { paraId: conversaCom });
+}
+function responderMensagem(id) {
+  const m = dados.mensagens.find(x => x.id === id); if (!m) return;
+  respostaA = { nome: membro(m.deId).nome, texto: resumoMensagem(m).slice(0, 300) };
+  desenhar();
+  const el = $('#nova-msg'); if (el) el.focus();
+}
+async function amemMensagem(id) {
+  if (String(id).startsWith('temp')) return;
+  const m = dados.mensagens.find(x => x.id === id); if (!m) return;
+  m.meuAmem = !m.meuAmem; m.amens = (m.amens || 0) + (m.meuAmem ? 1 : -1); desenhar();
+  const d = await api('amemMensagem', { mensagemId: id });
+  if (!d.ok) { m.meuAmem = !m.meuAmem; m.amens += m.meuAmem ? 1 : -1; desenhar(); avisar(d.erro); }
+}
+async function escolherFotoMensagem(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const foto = await recortarQuadrado(f, 1080, 280000);
+  if (foto) { fotoMensagem = foto; desenhar(); }
+}
+async function alternarGravacao(btn) {
+  if (gravando && gravador) { gravador.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    avisar('Este aparelho/navegador não suporta gravar nota de voz.'); return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const partes = [];
+    gravador = new MediaRecorder(stream);
+    gravador.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+    gravador.onstop = () => {
+      gravando = false;
+      stream.getTracks().forEach(trk => trk.stop());
+      const duracao = Math.min(60, Math.max(1,
+        Math.round((Date.now() - inicioGravacao) / 1000)));
+      const blob = new Blob(partes, { type: gravador.mimeType || 'audio/webm' });
+      if (blob.size > 650000) { avisar('Nota de voz demasiado longa. Grava uma mais curta (máx. 60s).'); desenhar(); return; }
+      const leitor = new FileReader();
+      leitor.onload = () => enviarAudioMensagem(leitor.result, duracao);
+      leitor.readAsDataURL(blob);
+    };
+    inicioGravacao = Date.now(); gravando = true;
+    gravador.start();
+    btn.style.background = '#6C1C65'; btn.style.color = '#fff';
+    btn.title = 'A gravar… toca para enviar (máx. 60s)';
+    setTimeout(() => { if (gravando && gravador) gravador.stop(); }, 60000);
+  } catch (e) {
+    avisar('Sem permissão para o microfone. Ativa nas definições do navegador.');
+  }
+}
+async function enviarAudioMensagem(audio, duracao) {
+  const temp = { id: 'temp' + Date.now(), deId: dados.eu.id, paraId: conversaCom,
+    texto: '', imagem: '', audio, audioDuracao: duracao,
+    respostaTexto: respostaA ? respostaA.texto : '',
+    respostaNome: respostaA ? respostaA.nome : '',
+    amens: 0, meuAmem: false, lida: true, criadoEm: new Date().toISOString() };
+  respostaA = null;
+  dados.mensagens.push(temp); desenhar();
+  const d = await api('enviarMensagem', { paraId: conversaCom, texto: '',
+    audio, audioDuracao: duracao,
+    respostaTexto: temp.respostaTexto, respostaNome: temp.respostaNome });
+  if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp);
+    desenhar(); avisar(d.erro); }
 }
 async function apagarConversa(outroId) {
   if (!await confirmarJMUT('Apagar conversa','A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.','Apagar só para mim')) return;
@@ -829,13 +1109,20 @@ async function apagarMensagem(id) {
   if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function enviarMensagem(btn) {
-  const texto = $('#nova-msg').value.trim(); if (!texto) return;
+  const texto = $('#nova-msg').value.trim();
+  const imagem = fotoMensagem;
+  if (!texto && !imagem) return;
   const fim = ocupado(btn, 'A enviar…');
   const temp = { id: 'temp' + Date.now(), deId: dados.eu.id, paraId: conversaCom,
-    texto, lida: true, criadoEm: new Date().toISOString() };
+    texto, imagem, audio: '', audioDuracao: 0,
+    respostaTexto: respostaA ? respostaA.texto : '',
+    respostaNome: respostaA ? respostaA.nome : '',
+    amens: 0, meuAmem: false, lida: true, criadoEm: new Date().toISOString() };
+  fotoMensagem = ''; respostaA = null;
   limparCampos.add('nova-msg');
   dados.mensagens.push(temp); desenhar();
-  const d = await api('enviarMensagem', { paraId: conversaCom, texto });
+  const d = await api('enviarMensagem', { paraId: conversaCom, texto, imagem,
+    respostaTexto: temp.respostaTexto, respostaNome: temp.respostaNome });
   if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar();
     const el = $('#nova-msg'); if (el) el.value = texto; avisar(d.erro); }
   fim();
@@ -897,12 +1184,13 @@ async function citacaoRemover(id, btn) {
 }
 
 function vOracao() {
-  $('#app').innerHTML = `<h2>Oração</h2>
+  $('#app').innerHTML = `<h2>${tr('oracao')}</h2>
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
     (dados.oracoes.length ? dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId), tempoRelativo(o.criadoEm))}<p>${esc(o.texto)}</p>
       ${o.membroId === dados.eu.id && o.expiraEm ? `<div class="meta expira" data-expira="${o.expiraEm}" style="margin-bottom:6px">${textoExpiracao(o.expiraEm)}</div>` : ''}
       <div class="acoes" style="align-items:center"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button>
+      ${o.membroId !== dados.eu.id && !String(o.id).startsWith('temp') ? `<button class="btn-mini" style="color:var(--cinza)" onclick="denunciar('oracao','${o.id}')">${tr('denunciar')}</button>` : ''}
       ${(o.membroId === dados.eu.id || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar pedido" aria-label="Apagar pedido de oração" onclick="apagarOracao('${o.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
     : `<div class="cartao vazio"><b>Ainda não há pedidos de oração</b>Deixa o teu pedido acima e os irmãos intercedem contigo.</div>`);
 }
@@ -990,7 +1278,7 @@ async function limparAlertas(btn) {
 
 function vPerfil() {
   const eu = dados.eu;
-  $('#app').innerHTML = `<h2>Perfil</h2><div class="cartao" style="text-align:center">
+  $('#app').innerHTML = `<h2>${tr('perfil')}</h2><div class="cartao" style="text-align:center">
     <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
     <h3>${esc(eu.nome)}${selo(eu)}</h3>
     <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label></div>
@@ -999,7 +1287,15 @@ function vPerfil() {
     <input id="pf-cidade" value="${esc(eu.cidade)}" placeholder="Cidade">
     <input id="pf-pais" value="${esc(eu.pais)}" placeholder="País">
     <input id="pf-igreja" value="${esc(eu.igreja)}" placeholder="Igreja / tabernáculo">
+    <label class="meta">Data de aniversário</label>
+    <input id="pf-aniversario" type="date" value="${esc(eu.aniversario || '')}">
+    <label class="meta"><input id="pf-ultimo-visto" type="checkbox" style="width:auto" ${eu.mostrarUltimoVisto === false ? '' : 'checked'}> Mostrar o meu último visto</label>
     <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>
+    <div class="cartao"><h3>${tr('modoEscuro')} · ${tr('idioma')}</h3>
+    <div class="acoes">
+      <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
+      <button class="btn sec peq" onclick="alternarIdioma()">${tr('idioma')}: ${idioma === 'fr' ? 'Français' : 'Português'}</button>
+    </div></div>
     <div class="cartao"><h3>Trocar senha</h3>
     <input id="pf-senha-atual" type="password" placeholder="Senha atual">
     <input id="pf-senha-nova" type="password" placeholder="Nova senha">
@@ -1010,41 +1306,28 @@ function vPerfil() {
     <input id="pf-senha-excluir" type="password" placeholder="Confirma com a tua senha">
     <button class="btn sec" onclick="excluirMinhaConta(this)">Excluir a minha conta</button></div>` : ''}`;
 }
-function mudarFoto(input) {
-  const f = input.files[0]; if (!f) return;
+async function mudarFoto(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const foto = await recortarQuadrado(f, 512, 85000);
+  if (!foto) return;
   const lbl = $('#lbl-foto'); const antes = lbl ? lbl.firstChild.textContent : '';
   if (lbl) { lbl.style.opacity = '.6'; lbl.firstChild.textContent = 'A enviar foto…'; }
-  const img = new Image();
-  img.onload = async () => {
-    // Qualquer foto é aceite: reduz até caber no limite do servidor.
-    URL.revokeObjectURL(img.src);
-    let foto = '';
-    for (const [lado, qualidade] of [[512,0.72],[448,0.65],[384,0.58],[320,0.5],[256,0.45]]) {
-      const escala = Math.min(1, lado / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      foto = c.toDataURL('image/jpeg', qualidade);
-      if (foto.length <= 85000) break;
-    }
-    const d = await api('atualizarPerfil', { foto });
-    if (d.ok) {
-      dados.eu.foto = foto;
-      cacheFotos[dados.eu.id] = { v: '', f: foto }; guardarCacheFotos();
-      if (mapaMembros[dados.eu.id]) mapaMembros[dados.eu.id].foto = foto;
-      desenhar();
-    } else {
-      if (lbl) { lbl.style.opacity = ''; lbl.firstChild.textContent = antes; }
-      avisar(d.erro || 'Não foi possível guardar a foto.');
-    }
-  };
-  img.onerror = () => { if (lbl) { lbl.style.opacity = ''; lbl.firstChild.textContent = antes; }
-    avisar('Não consegui ler essa foto. Tenta outra.'); };
-  img.src = URL.createObjectURL(f);
+  const d = await api('atualizarPerfil', { foto });
+  if (d.ok) {
+    dados.eu.foto = foto;
+    cacheFotos[dados.eu.id] = { v: '', f: foto }; guardarCacheFotos();
+    if (mapaMembros[dados.eu.id]) mapaMembros[dados.eu.id].foto = foto;
+    desenhar();
+  } else {
+    if (lbl) { lbl.style.opacity = ''; lbl.firstChild.textContent = antes; }
+    avisar(d.erro || 'Não foi possível guardar a foto.');
+  }
 }
 async function guardarPerfil(btn) {
   const campos = { nome: $('#pf-nome').value, bio: $('#pf-bio').value,
-    cidade: $('#pf-cidade').value, pais: $('#pf-pais').value, igreja: $('#pf-igreja').value };
+    cidade: $('#pf-cidade').value, pais: $('#pf-pais').value, igreja: $('#pf-igreja').value,
+    aniversario: $('#pf-aniversario').value,
+    mostrarUltimoVisto: $('#pf-ultimo-visto').checked };
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('atualizarPerfil', campos);
   if (d.ok) { Object.assign(dados.eu, campos);
@@ -1095,6 +1378,18 @@ function vDirecao() {
       ${m.papel !== 'direcao' && m.id !== dados.eu.id ? `<button class="btn sec peq" onclick="suspenderConta('${m.id}')">Suspender</button>
       <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button>` : ''}
       </div></div>`).join('') +
+    '<h3>Enquetes</h3>' +
+    '<div class="cartao"><input id="enq-pergunta" placeholder="Pergunta da enquete">' +
+    '<input id="enq-op1" placeholder="Opção 1"><input id="enq-op2" placeholder="Opção 2">' +
+    '<input id="enq-op3" placeholder="Opção 3 (opcional)"><input id="enq-op4" placeholder="Opção 4 (opcional)">' +
+    '<div class="acoes"><button class="btn" onclick="enqueteCriar(this)">Criar enquete</button></div></div>' +
+    '<h3>Denúncias (' + ((dados.denuncias || []).length) + ')</h3>' +
+    (((dados.denuncias || []).map(dn => `<div class="cartao"><b>${dn.tipo === 'oracao' ? 'Pedido de oração' : 'Publicação'} de ${esc(dn.autorNome)}</b>
+      <p>${esc(dn.conteudo || '(sem texto)')}</p>
+      <div class="meta">Denunciado por ${esc(dn.denunciante)} · ${tempoRelativo(dn.criadoEm)}</div>
+      <div class="acoes"><button class="btn sec peq" onclick="denunciaTratar('${dn.id}',true,this)">Apagar conteúdo</button>
+      <button class="btn sec peq" onclick="denunciaTratar('${dn.id}',false,this)">Arquivar</button></div></div>`).join(''))
+      || '<p class="meta">Nenhuma denúncia aberta.</p>') +
     '<h3>Citações do profeta (' + ((dados.citacoes || []).length) + ')</h3>' +
     '<div class="cartao"><textarea id="cit-texto" rows="3" placeholder="Texto exato da citação..."></textarea>' +
     '<input id="cit-fonte" placeholder="Fonte (opcional): pregação e data">' +
@@ -1106,6 +1401,23 @@ function vDirecao() {
       <div class="acoes"><button class="btn peq" onclick="reativarConta('${m.id}',this)">Reativar</button>
       <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button></div></div>`).join('')
       || '<p class="meta">Nenhuma conta suspensa.</p>');
+}
+async function enqueteCriar(btn) {
+  const opcoes = ['enq-op1','enq-op2','enq-op3','enq-op4']
+    .map(id => $('#' + id).value.trim()).filter(Boolean);
+  const pergunta = $('#enq-pergunta').value.trim();
+  if (!pergunta || opcoes.length < 2) { avisar('Escreve a pergunta e pelo menos 2 opções.'); return; }
+  const fim = ocupado(btn, 'A criar…');
+  const d = await api('enqueteCriar', { pergunta, opcoes });
+  if (d.ok) { await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
+}
+async function denunciaTratar(id, apagar, btn) {
+  if (apagar && !await confirmarJMUT('Apagar conteúdo denunciado',
+    'O conteúdo será removido para todos e a denúncia arquivada.', 'Apagar')) return;
+  const fim = ocupado(btn, 'A tratar…');
+  const d = await api(apagar ? 'denunciaApagarConteudo' : 'denunciaArquivar',
+    { denunciaId: id });
+  if (d.ok) { await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
 }
 async function decidirConta(id, aprovar, btn) {
   const fim = ocupado(btn, aprovar ? 'A aprovar…' : 'A recusar…');
@@ -1170,6 +1482,41 @@ async function excluirConta(id) {
   if (d.ok) recarregar(true); else avisar(d.erro);
 }
 
+function vEventos() {
+  const fmt = iso => new Date(iso).toLocaleString(
+    idioma === 'fr' ? 'fr-FR' : 'pt-PT',
+    { weekday: 'short', day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit' });
+  $('#app').innerHTML = `<h2>${tr('eventos')}</h2>` +
+    (souAdmin() ? `<div class="cartao"><h3>Acrescentar evento (direção)</h3>
+      <input id="ev-titulo" placeholder="Título (ex.: Culto de domingo)">
+      <input id="ev-inicio" type="datetime-local">
+      <input id="ev-local" placeholder="Local / tabernáculo">
+      <input id="ev-desc" placeholder="Descrição (opcional)">
+      <button class="btn" onclick="eventoAdicionar(this)">Acrescentar evento</button></div>` : '') +
+    ((dados.eventos || []).map(ev => `<div class="cartao">
+      <div class="meta">${fmt(ev.inicio)}${ev.local ? ' · ' + esc(ev.local) : ''}</div>
+      <b>${esc(ev.titulo)}</b>${ev.descricao ? `<p>${esc(ev.descricao)}</p>` : ''}
+      ${souAdmin() ? `<div class="acoes"><button class="btn-lixo" title="Remover evento" aria-label="Remover evento" onclick="eventoRemover('${ev.id}')">${ICO_LIXO}</button></div>` : ''}
+      </div>`).join('')
+      || '<div class="cartao vazio"><b>Sem eventos marcados</b>Quando a direção marcar cultos e encontros, aparecem aqui.</div>');
+}
+async function eventoAdicionar(btn) {
+  const titulo = $('#ev-titulo').value.trim();
+  const inicioLocal = $('#ev-inicio').value;
+  if (!titulo || !inicioLocal) { avisar('Escreve o título e a data/hora.'); return; }
+  const fim = ocupado(btn, 'A guardar…');
+  const d = await api('eventoAdicionar', { titulo,
+    inicio: new Date(inicioLocal).toISOString(),
+    local: $('#ev-local').value, descricao: $('#ev-desc').value });
+  if (d.ok) { await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
+}
+async function eventoRemover(id) {
+  if (!await confirmarJMUT('Remover evento', 'O evento sai do calendário para todos.', 'Remover')) return;
+  dados.eventos = (dados.eventos || []).filter(e => e.id !== id); desenhar();
+  const d = await api('eventoRemover', { eventoId: id });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
+}
 function vAcesso() {
   if (!souDirecao()) { vista = 'mural'; desenhar(); return; }
   const modo = dados.acesso || 'fechado';
@@ -1212,7 +1559,7 @@ async function instalar() {
 function vAjuda() {
   const comum = `
     <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
-    <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A foto fica visível por 7 dias; depois some só a foto e o texto fica. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
+    <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
     <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.</p></div>
     <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
     <div class="cartao"><b>Alertas</b><p>Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.</p></div>
