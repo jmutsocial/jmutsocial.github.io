@@ -95,7 +95,19 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .btn-lixo-foto svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 .bolha img.msg-foto{width:100%;max-width:260px;border-radius:10px;display:block;cursor:pointer;margin-bottom:4px}
-.bolha audio{width:230px;max-width:100%;height:38px}
+.voz{display:flex;align-items:center;gap:9px;width:210px;max-width:100%;padding:2px 0}
+.voz-play{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.bolha.minha .voz-play{background:#fff;color:#6C1C65}
+.voz-play svg{width:15px;height:15px;fill:currentColor}
+.voz-barra{flex:1;height:4px;border-radius:99px;background:rgba(108,28,101,.22);overflow:hidden}
+.bolha.minha .voz-barra{background:rgba(255,255,255,.35)}
+.voz-barra i{display:block;height:100%;width:0;background:var(--roxo);border-radius:99px}
+.bolha.minha .voz-barra i{background:#fff}
+.voz-tempo{font-size:12px;opacity:.85;min-width:30px;text-align:right}
+.barra-gravacao{display:flex;align-items:center;gap:10px;background:#f7f0f6;border:1.5px solid var(--roxo);border-radius:999px;padding:9px 14px;margin-top:8px;font-weight:600;color:var(--roxo)}
+.ponto-gravacao{width:11px;height:11px;border-radius:50%;background:#c0392b;animation:pulsar 1s infinite}
+@keyframes pulsar{0%,100%{opacity:1}50%{opacity:.25}}
+body.escuro .barra-gravacao{background:#2a1a2e}
 .citada{border-left:3px solid var(--roxo);background:rgba(108,28,101,.08);border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:13px}
 .bolha.minha .citada{background:rgba(255,255,255,.18);border-left-color:#fff}
 .btn-mini{background:none;border:0;color:inherit;opacity:.8;cursor:pointer;font-size:12px;padding:2px 5px;font-family:inherit}
@@ -960,7 +972,7 @@ function vMensagens() {
       ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">
         ${m.respostaTexto ? `<div class="citada"><b>${esc(m.respostaNome || '')}</b><br>${esc(m.respostaTexto)}</div>` : ''}
         ${m.imagem ? `<img class="msg-foto" src="${m.imagem}" alt="Foto" onclick="verImagem(this.src)">` : ''}
-        ${m.audio ? `<audio controls preload="metadata" src="${m.audio}"></audio><div class="hora">${m.audioDuracao || 0}s</div>` : ''}
+        ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-barra"><i></i></div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="metadata" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
           <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
@@ -1041,6 +1053,53 @@ async function escolherFotoMensagem(input) {
   const foto = await recortarQuadrado(f, 1080, 280000);
   if (foto) { fotoMensagem = foto; desenhar(); }
 }
+
+function alternarAudio(btn) {
+  const caixa = btn.closest('.voz');
+  const audio = caixa.querySelector('audio');
+  document.querySelectorAll('.voz audio').forEach(a => { if (a !== audio) a.pause(); });
+  if (audio.paused) audio.play(); else audio.pause();
+}
+function audioAtualizou(audio) {
+  const caixa = audio.closest('.voz'); if (!caixa) return;
+  const barra = caixa.querySelector('.voz-barra i');
+  const tempo = caixa.querySelector('.voz-tempo');
+  const total = audio.duration && isFinite(audio.duration) ? audio.duration : 0;
+  if (barra && total) barra.style.width = (audio.currentTime / total * 100) + '%';
+  if (tempo) {
+    const s = Math.round(audio.paused && audio.currentTime === 0 ? total : audio.currentTime);
+    tempo.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  const icone = caixa.querySelector('.voz-play svg');
+  if (icone) icone.innerHTML = audio.paused
+    ? '<path d="M7 4l13 8-13 8z"/>'
+    : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+}
+let temporizadorGravacao = null, cancelarGravacao = false;
+function mostrarBarraGravacao() {
+  removerBarraGravacao();
+  const linha = document.querySelector('.linha-msg'); if (!linha) return;
+  const barra = document.createElement('div');
+  barra.className = 'barra-gravacao'; barra.id = 'barra-gravacao';
+  barra.innerHTML = `<span class="ponto-gravacao"></span>
+    <span id="tempo-gravacao">0:00</span><span style="font-weight:400">A gravar… toca no microfone para enviar</span>
+    <button class="btn-mini" style="margin-left:auto;font-weight:700" onclick="cancelarNotaVoz()">Cancelar</button>`;
+  linha.parentNode.insertBefore(barra, linha);
+  temporizadorGravacao = setInterval(() => {
+    const el = document.getElementById('tempo-gravacao'); if (!el) return;
+    const s = Math.floor((Date.now() - inicioGravacao) / 1000);
+    el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }, 250);
+}
+function removerBarraGravacao() {
+  const b = document.getElementById('barra-gravacao'); if (b) b.remove();
+  if (temporizadorGravacao) { clearInterval(temporizadorGravacao); temporizadorGravacao = null; }
+}
+function cancelarNotaVoz() {
+  cancelarGravacao = true;
+  if (gravador && gravando) gravador.stop();
+}
+
 async function alternarGravacao(btn) {
   if (gravando && gravador) { gravador.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) {
@@ -1052,7 +1111,9 @@ async function alternarGravacao(btn) {
     gravador = new MediaRecorder(stream);
     gravador.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
     gravador.onstop = () => {
-      gravando = false;
+      gravando = false; removerBarraGravacao();
+      if (cancelarGravacao) { cancelarGravacao = false;
+        stream.getTracks().forEach(trk => trk.stop()); desenhar(); return; }
       stream.getTracks().forEach(trk => trk.stop());
       const duracao = Math.min(60, Math.max(1,
         Math.round((Date.now() - inicioGravacao) / 1000)));
@@ -1065,7 +1126,9 @@ async function alternarGravacao(btn) {
     inicioGravacao = Date.now(); gravando = true;
     gravador.start();
     btn.style.background = '#6C1C65'; btn.style.color = '#fff';
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     btn.title = 'A gravar… toca para enviar (máx. 60s)';
+    mostrarBarraGravacao();
     setTimeout(() => { if (gravando && gravador) gravador.stop(); }, 60000);
   } catch (e) {
     avisar('Sem permissão para o microfone. Ativa nas definições do navegador.');
