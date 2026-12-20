@@ -1467,6 +1467,11 @@ function vPerfil() {
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('ajuda')">Ajuda</button>
       ${souAdmin() ? `<button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('direcao')">Direção</button>` : ''}
       ${souDirecao() ? `<button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('acesso')">Acesso</button>` : ''}
+      <p class="meta" style="text-align:center;margin-top:14px">Canais oficiais</p><div style="display:flex;gap:14px;justify-content:center;margin-top:10px">
+<a href="https://www.facebook.com/jmutnews" target="_blank" rel="noopener" title="Facebook JMUT News" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:#fff"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg></a>
+<a href="https://www.instagram.com/jmut_news" target="_blank" rel="noopener" title="Instagram JMUT News" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#fff" stroke="none"/></svg></a>
+<a href="mailto:newsjmut@gmail.com" title="E-mail oficial" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a>
+</div>
     </div>` : ''}
     ${modoMenu && secaoPerfil === 'editar' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Editar perfil</h3>
     <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
@@ -1489,7 +1494,7 @@ function vPerfil() {
     <p class="meta">Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.</p>
     <p class="meta">Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.</p>
     <button class="btn sec peq" onclick="guardarPerfil(this)">Guardar privacidade</button>
-    <p style="margin-top:10px"><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
+    <p style="margin-top:10px"><a href="privacidade-rede.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
     ${modoMenu && secaoPerfil === 'definicoes' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Definições</h3>
     <div class="acoes">
       <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
@@ -1792,6 +1797,11 @@ function vAjuda() {
     <div class="cartao"><b>Perfil e selos</b><p>Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.</p></div>
     <div class="cartao"><b>Instalar no telefone</b><p>Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.</p></div>
     <div class="cartao"><b>Regras de comunhão</b><p>Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.</p></div>
+    <div class="cartao"><b>Canais oficiais</b><div style="display:flex;gap:14px;justify-content:center;margin-top:10px">
+<a href="https://www.facebook.com/jmutnews" target="_blank" rel="noopener" title="Facebook JMUT News" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:#fff"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg></a>
+<a href="https://www.instagram.com/jmut_news" target="_blank" rel="noopener" title="Instagram JMUT News" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#fff" stroke="none"/></svg></a>
+<a href="mailto:newsjmut@gmail.com" title="E-mail oficial" style="width:46px;height:46px;border-radius:50%;background:#6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a>
+</div></div>
     <div class="cartao"><b>Contactos</b><p>Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.</p></div>`;
   const direcao = souAdmin() ? `
     <div class="cartao"><b>Direção (só para administradores)</b><p>Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.</p></div>
