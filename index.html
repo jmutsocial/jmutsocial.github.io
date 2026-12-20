@@ -711,7 +711,7 @@ function desenhar() {
     `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')
     + `<button class="${extraAtivo ? 'ativa' : ''}" onclick="abrirMenuMais()"><span class="ico">${ICONES.mais}</span>${tr('mais')}${badgeExtras ? `<span class="badge">${badgeExtras}</span>` : ''}</button>`;
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
-     perfil: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
+     perfil: vPerfil, menu: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
      eventos: vEventos, instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
   for (const id in camposGuardados) {
     const el = document.getElementById(id); if (!el) continue;
@@ -1452,24 +1452,24 @@ function traduzirInterface() {
   };
   andar(document.getElementById('app'));
 }
-function abrirMenuGlobal() { vista = 'perfil'; menuPerfilAberto = true; secaoPerfil = ''; desenhar(); }
+function abrirMenuGlobal() { vista = 'menu'; menuPerfilAberto = true; secaoPerfil = ''; desenhar(); }
 function voltarSecao() { secaoPerfil = ''; menuPerfilAberto = true; desenhar(); }
 
 function vPerfil() {
   const eu = dados.eu;
-  $('#app').innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><h2>${tr('perfil')}</h2>
-    <button class="btn-mini" aria-label="Opções do perfil" title="Opções" onclick="alternarMenuPerfil()" style="font-size:22px;line-height:1;color:var(--roxo);padding:6px 10px">☰</button></div>
-    ${menuPerfilAberto ? `<div class="cartao" style="padding:8px">
+  const modoMenu = vista === 'menu';
+  $('#app').innerHTML = `<h2>${modoMenu ? 'Menu' : tr('perfil')}</h2>` + (modoMenu ? '' : `<div class="cartao" style="text-align:center">
+    <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
+    <h3>${esc(eu.nome)}${selo(eu)}</h3>
+    ${eu.bio ? `<p>${esc(eu.bio)}</p>` : ''}
+    <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + ' anos' : ''}</p></div>`) + `
+    ${modoMenu && !secaoPerfil ? `<div class="cartao" style="padding:8px">
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('editar')">Editar perfil</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('privacidade')">Privacidade</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('seguranca')">Segurança</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('definicoes')">Definições</button>
-    </div>` : ''}<div class="cartao" style="text-align:center">
-    <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
-    <h3>${esc(eu.nome)}${selo(eu)}</h3>
-    ${eu.bio ? `<p>${esc(eu.bio)}</p>` : ''}
-    <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + ' anos' : ''}</p></div>
-    ${secaoPerfil === 'editar' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Editar perfil</h3>
+    </div>` : ''}
+    ${modoMenu && secaoPerfil === 'editar' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Editar perfil</h3>
     <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
     <textarea id="pf-bio" placeholder="Bio">${esc(eu.bio)}</textarea>
     <input id="pf-cidade" value="${esc(eu.cidade)}" placeholder="Cidade">
@@ -1482,7 +1482,7 @@ function vPerfil() {
       <select id="pf-aniv-ano" style="flex:1"><option value="">Ano</option>${Array.from({length:90},(_,i)=>{const a=new Date().getFullYear()-i;return `<option value="${a}" ${(eu.aniversario||'').slice(0,4)==String(a)?'selected':''}>${a}</option>`}).join('')}</select>
     </div>
     <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>` : ''}
-    ${secaoPerfil === 'privacidade' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Privacidade</h3>
+    ${modoMenu && secaoPerfil === 'privacidade' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Privacidade</h3>
     <label class="meta"><input id="pf-online" type="checkbox" style="width:auto" ${eu.mostrarOnline === false ? '' : 'checked'}> Mostrar estado online</label>
     <label class="meta"><input id="pf-ultimo-visto" type="checkbox" style="width:auto" ${eu.mostrarUltimoVisto === false ? '' : 'checked'}> Mostrar o meu último visto</label>
     <label class="meta"><input id="pf-exibir-idade" type="checkbox" style="width:auto" ${eu.exibirIdade ? 'checked' : ''}> Exibir a minha idade no perfil</label>
@@ -1491,7 +1491,7 @@ function vPerfil() {
     <p class="meta">Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.</p>
     <button class="btn sec peq" onclick="guardarPerfil(this)">Guardar privacidade</button>
     <p style="margin-top:10px"><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
-    ${secaoPerfil === 'definicoes' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Definições</h3>
+    ${modoMenu && secaoPerfil === 'definicoes' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Definições</h3>
     <div class="acoes">
       <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
     </div>
@@ -1506,7 +1506,7 @@ function vPerfil() {
     <button class="btn sec peq" onclick="ativarNotificacoes(this)">Ativar notificações</button>
     <hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0">
     <button class="btn sec" onclick="sair()">Sair da conta</button></div>` : ''}
-    ${secaoPerfil === 'seguranca' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Segurança</h3><b>Mudar senha</b>
+    ${modoMenu && secaoPerfil === 'seguranca' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Segurança</h3><b>Mudar senha</b>
     <input id="pf-senha-atual" type="password" placeholder="Senha atual">
     <input id="pf-senha-nova" type="password" placeholder="Nova senha">
     <button class="btn sec" onclick="trocarSenha(this)">Mudar senha</button>
@@ -1714,13 +1714,22 @@ function vEventos() {
       <input id="ev-inicio" type="datetime-local">
       <input id="ev-local" placeholder="Local / tabernáculo">
       <input id="ev-desc" placeholder="Descrição (opcional)">
+      <label class="btn sec peq">Imagem do evento<input type="file" accept="image/*" class="oculto" onchange="escolherImagemEvento(this)"></label>
+      <span id="ev-imagem-nome" class="meta"></span>
       <button class="btn" onclick="eventoAdicionar(this)">Acrescentar evento</button></div>` : '') +
     ((dados.eventos || []).map(ev => `<div class="cartao">
+      ${ev.imagem ? `<img src="${ev.imagem}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="verImagem(this.src)">` : ''}
       <div class="meta">${fmt(ev.inicio)}${ev.local ? ' · ' + esc(ev.local) : ''}</div>
       <b>${esc(ev.titulo)}</b>${ev.descricao ? `<p>${esc(ev.descricao)}</p>` : ''}
       ${souAdmin() ? `<div class="acoes"><button class="btn-lixo" title="Remover evento" aria-label="Remover evento" onclick="eventoRemover('${ev.id}')">${ICO_LIXO}</button></div>` : ''}
       </div>`).join('')
       || '<div class="cartao vazio"><b>Sem eventos marcados</b>Quando a direção marcar cultos e encontros, aparecem aqui.</div>');
+}
+let imagemEvento = '';
+async function escolherImagemEvento(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  imagemEvento = await recortarQuadrado(f, 900, 220000);
+  const n = $('#ev-imagem-nome'); if (n) n.textContent = 'Imagem pronta';
 }
 async function eventoAdicionar(btn) {
   const titulo = $('#ev-titulo').value.trim();
@@ -1729,8 +1738,8 @@ async function eventoAdicionar(btn) {
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('eventoAdicionar', { titulo,
     inicio: new Date(inicioLocal).toISOString(),
-    local: $('#ev-local').value, descricao: $('#ev-desc').value });
-  if (d.ok) { await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
+    local: $('#ev-local').value, descricao: $('#ev-desc').value, imagem: imagemEvento });
+  if (d.ok) { imagemEvento = ''; await recarregar(true); desenhar(); } else { avisar(d.erro); fim(); }
 }
 async function eventoRemover(id) {
   if (!await confirmarJMUT('Remover evento', 'O evento sai do calendário para todos.', 'Remover')) return;
