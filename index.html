@@ -553,8 +553,12 @@ function selo(m) {
   return '';
 }
 function avatar(m, grande) {
-  if (m.foto) return `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" onclick="event.stopPropagation();verFoto('${m.id}')">`;
-  return `<div class="avatar ${grande ? 'grande' : ''}">${esc((m.nome || '?')[0].toUpperCase())}</div>`;
+  const foto = m.foto
+    ? `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" onclick="event.stopPropagation();verFoto('${m.id}')">`
+    : `<div class="avatar ${grande ? 'grande' : ''}">${esc((m.nome || '?')[0].toUpperCase())}</div>`;
+  if (!m.online) return foto;
+  const d = grande ? 18 : 13;
+  return `<span style="position:relative;display:inline-flex;flex:none">${foto}<span title="online" style="position:absolute;right:0;bottom:0;width:${d}px;height:${d}px;border-radius:50%;background:#22c55e;border:2.5px solid #fff"></span></span>`;
 }
 function verFoto(id) { const m = membro(id); if (!m.foto) return;
   $('#fotoTotalImg').src = m.foto; $('#fotoTotal').classList.remove('oculto'); }
