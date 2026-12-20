@@ -545,6 +545,42 @@ function cabecalhoMembro(m, extra = '') {
   return `<div class="cab">${avatar(m)}<div><span class="nome" onclick="event.stopPropagation();abrirPerfil('${m.id}')">${esc(m.nome)}</span>${selo(m)}<div class="meta">${extra}</div></div></div>`;
 }
 function abrirPerfil(id) { perfilDe = id; vista = 'perfilPublico'; desenhar(); }
+
+// Destino da notificação: abre exatamente onde ela nasceu.
+function irParaDestino(urlDestino) {
+  try {
+    const u = new URL(urlDestino, location.href);
+    const ir = u.searchParams.get('ir');
+    if (!ir || !dados) return false;
+    if (ir === 'mensagens') {
+      vista = 'mensagens';
+      conversaCom = u.searchParams.get('com') || null;
+      novaConversa = false; conversaLidaPara = null; conversaScrollId = null;
+    } else if (ir === 'oracao') {
+      vista = 'oracao'; conversaCom = null;
+    } else if (ir === 'alertas') {
+      vista = 'alertas'; conversaCom = null; alertaAberto = null;
+    } else {
+      vista = 'mural'; conversaCom = null;
+    }
+    desenhar();
+    const ref = u.searchParams.get('ref');
+    if (ref) setTimeout(() => {
+      const el = document.getElementById('post-' + ref)
+        || document.getElementById('oracao-' + ref);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.style.outline = '3px solid #6C1C65';
+        setTimeout(() => el.style.outline = '', 2500); }
+    }, 350);
+    return true;
+  } catch (e) { return false; }
+}
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.tipo === 'ir-para') irParaDestino(e.data.url);
+  });
+}
+
 function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; conversaLidaPara = null; conversaScrollId = null; desenhar(); }
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
@@ -1695,7 +1731,14 @@ if (paramRecuperar) {
   tokenRecuperacao = paramRecuperar;
   history.replaceState(null, '', location.pathname);
   telaNovaSenha();
-} else if (token) recarregar(); else telaEntrada();
+} else if (token) {
+  recarregar().then(() => {
+    if (location.search.includes('ir=')) {
+      irParaDestino(location.href);
+      history.replaceState(null, '', location.pathname);
+    }
+  });
+} else telaEntrada();
 let ultimaAtualizacao = 0;
 setInterval(() => {
   if (!token || !dados) return;
