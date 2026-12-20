@@ -134,6 +134,8 @@ body.escuro .aviso{background:#2a1a2e}
 body.escuro nav.abas button.ativa .ico{background:#4a2547}
     /* Botão circular de atualizar: só no computador (no telemóvel puxa-se o ecrã) */
     @media (pointer: coarse) { .btn-atualizar { display: none !important; } }
+input[type=checkbox]{accent-color:#6C1C65;width:20px;height:20px;vertical-align:-4px}
+label.meta{display:block;margin:12px 0}
 </style>
 </head>
 <body>
@@ -587,7 +589,7 @@ function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; conve
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
 // ---------- entrada ----------
-function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
+function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   if (modo === 'registar') {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
@@ -640,7 +642,7 @@ async function recuperar(btn) {
 }
 // Ecrã do link de recuperação (?recuperar=TOKEN no e-mail).
 let tokenRecuperacao = '';
-function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
+function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
     <h2>Nova senha</h2><p>Cria a tua nova senha para entrares na Rede Social Cristã JMUT.</p>
@@ -680,7 +682,7 @@ function desenhar() {
     && Object.prototype.hasOwnProperty.call(camposGuardados, ativoEl.id))
     ? { id: ativoEl.id, inicio: ativoEl.selectionStart, fim: ativoEl.selectionEnd }
     : null;
-  setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
+  setTimeout(aplicarLogos, 0);
   $('#topo').classList.remove('oculto'); $('#abas').classList.remove('oculto');
   const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida && !(vista === 'mensagens' && m.deId === conversaCom)).length;
   const naoLidos = dados.notificacoes.filter(n => !n.lida).length;
@@ -699,17 +701,9 @@ function desenhar() {
     mais:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>'
   };
   const principais = [['mural',tr('mural')],['mensagens',tr('mensagens'),naoLidasMsg],['palavra',tr('palavra')],
-    ['oracao',tr('oracao')],['perfil',tr('perfil')]];
-  const extras = [['alertas',tr('alertas'),naoLidos],['eventos',tr('eventos')]];
-  if (souAdmin()) extras.push(['direcao',tr('direcao')]);
-  if (souDirecao()) extras.push(['acesso',tr('acesso')]);
-  extras.push(['instalar',tr('instalar')],['ajuda',tr('ajuda')]);
-  window._extrasMenu = extras; window._iconesMenu = ICONES;
-  const extraAtivo = extras.some(([v]) => v === vista);
-  const badgeExtras = naoLidos;
+    ['oracao',tr('oracao')],['perfil',tr('perfil')],['alertas',tr('alertas'),naoLidos]];
   $('#abas').innerHTML = principais.map(([v, rotulo, badge]) =>
-    `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')
-    + `<button class="${extraAtivo ? 'ativa' : ''}" onclick="abrirMenuMais()"><span class="ico">${ICONES.mais}</span>${tr('mais')}${badgeExtras ? `<span class="badge">${badgeExtras}</span>` : ''}</button>`;
+    `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
      perfil: vPerfil, menu: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
      eventos: vEventos, instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
@@ -719,6 +713,7 @@ function desenhar() {
     else if (el.value !== camposGuardados[id]) el.value = camposGuardados[id];
   }
   limparCampos.clear();
+  traduzirInterface();
   if (vista === 'palavra' && $('#busca-palavra') && $('#busca-palavra').value) filtrarPalavra();
   if (vista === 'mensagens' && $('#busca-membros') && $('#busca-membros').value) filtrarConversas();
   if (focoGuardado) {
@@ -1468,6 +1463,10 @@ function vPerfil() {
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('privacidade')">Privacidade</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('seguranca')">Segurança</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('definicoes')">Definições</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('instalar')">Instalar a app</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('ajuda')">Ajuda</button>
+      ${souAdmin() ? `<button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('direcao')">Direção</button>` : ''}
+      ${souDirecao() ? `<button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('acesso')">Acesso</button>` : ''}
     </div>` : ''}
     ${modoMenu && secaoPerfil === 'editar' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Editar perfil</h3>
     <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
@@ -1831,6 +1830,42 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && token && dados) recarregar();
 });
+
+
+// Deslizar lateral entre abas principais (dinâmico, sem brigar
+// com puxar-para-atualizar, corte de foto, escrita ou voz)
+(function(){
+  const ABAS = ['mural','mensagens','palavra','oracao','perfil','alertas'];
+  let x0 = null, y0 = null;
+  document.addEventListener('touchstart', e => {
+    const alvo = e.target;
+    if (!dados || conversaCom || document.querySelector('.janela-fundo')) { x0 = null; return; }
+    if (alvo.closest('input,textarea,select,.crop,.voz,img')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const i = ABAS.indexOf(vista); if (i < 0) return;
+    const j = dx < 0 ? i + 1 : i - 1;
+    if (j < 0 || j >= ABAS.length) return;
+    const app = document.getElementById('app');
+    app.style.transition = 'transform .18s ease, opacity .18s ease';
+    app.style.transform = 'translateX(' + (dx < 0 ? '-26px' : '26px') + ')';
+    app.style.opacity = '.35';
+    setTimeout(() => {
+      mostrar(ABAS[j]); window.scrollTo(0, 0);
+      app.style.transform = 'translateX(' + (dx < 0 ? '26px' : '-26px') + ')';
+      requestAnimationFrame(() => {
+        app.style.transform = ''; app.style.opacity = '';
+        setTimeout(() => app.style.transition = '', 200);
+      });
+    }, 180);
+  }, { passive: true });
+})();
 
 // Puxar para atualizar (como nas outras redes sociais)
 (function(){
