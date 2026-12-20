@@ -404,6 +404,20 @@ async function ativarNotificacoes(btn) {
       avisar('Este aparelho ou navegador não suporta notificações. No iPhone, instala primeiro a app no ecrã principal.');
       return;
     }
+    if (Notification.permission === 'granted') {
+      const reg0 = registoSW || await navigator.serviceWorker.ready;
+      const sub0 = ('pushManager' in reg0) ? await reg0.pushManager.getSubscription() : null;
+      if (sub0) {
+        const ok = await confirmarJMUT('Desativar notificações',
+          'Deixas de receber avisos de mensagens e alertas neste aparelho. Podes ativar outra vez quando quiseres.',
+          'Desativar');
+        if (!ok) return;
+        await api('apagarSubscricaoPush', { endpoint: sub0.endpoint }).catch(() => {});
+        await sub0.unsubscribe().catch(() => {});
+        avisar('Notificações desativadas neste aparelho.');
+        return;
+      }
+    }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
       avisar('Permissão não concedida. Podes ativá-la nas definições do navegador ou da aplicação.');
@@ -713,6 +727,7 @@ function desenhar() {
   }
   limparCampos.clear();
   traduzirInterface();
+  estadoBotaoNotificacoes();
   if (vista === 'palavra' && $('#busca-palavra') && $('#busca-palavra').value) filtrarPalavra();
   if (vista === 'mensagens' && $('#busca-membros') && $('#busca-membros').value) filtrarConversas();
   if (focoGuardado) {
@@ -1455,6 +1470,18 @@ function traduzirInterface() {
 function abrirMenuGlobal() { vista = 'menu'; menuPerfilAberto = true; secaoPerfil = ''; desenhar(); }
 function voltarSecao() { secaoPerfil = ''; menuPerfilAberto = true; desenhar(); }
 
+async function estadoBotaoNotificacoes() {
+  const btn = document.getElementById('btn-notificacoes');
+  if (!btn || !('Notification' in window)) return;
+  if (Notification.permission === 'denied') { btn.textContent = 'Notificações bloqueadas nas definições'; return; }
+  if (Notification.permission !== 'granted') { btn.textContent = 'Ativar notificações'; return; }
+  try {
+    const reg = registoSW || await navigator.serviceWorker.ready;
+    const sub = ('pushManager' in reg) ? await reg.pushManager.getSubscription() : null;
+    btn.textContent = sub ? 'Notificações ativadas' : 'Ativar notificações';
+  } catch (e) {}
+  traduzirInterface();
+}
 function vPerfil() {
   const eu = dados.eu;
   const modoMenu = vista === 'menu';
@@ -1512,7 +1539,7 @@ function vPerfil() {
     </div>
     <p style="margin-top:12px"><b>${ICO_SINO} Notificações</b></p>
     <p class="meta">Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.</p>
-    <button class="btn sec peq" ${('Notification' in window && Notification.permission === 'granted') ? 'disabled' : ''} onclick="ativarNotificacoes(this)">${('Notification' in window && Notification.permission === 'granted') ? 'Notificações ativadas' : ('Notification' in window && Notification.permission === 'denied') ? 'Notificações bloqueadas nas definições' : 'Ativar notificações'}</button>
+    <button class="btn sec peq" id="btn-notificacoes" onclick="ativarNotificacoes(this)">${('Notification' in window && Notification.permission === 'granted') ? 'Notificações ativadas' : ('Notification' in window && Notification.permission === 'denied') ? 'Notificações bloqueadas nas definições' : 'Ativar notificações'}</button>
     <hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0">
     <button class="btn sec" onclick="sair()">Sair da conta</button></div>` : ''}
     ${modoMenu && secaoPerfil === 'seguranca' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Segurança</h3><b>Mudar senha</b>
@@ -1780,7 +1807,8 @@ function vInstalar() {
     : perm === 'denied' ? 'Notificações bloqueadas nas definições'
     : perm === 'unsupported' ? 'Notificações não suportadas neste aparelho'
     : 'Ativar notificações';
-  $('#app').innerHTML = `<h2>Instalar a app</h2><div class="cartao" style="text-align:center">
+  $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('menu')">← Voltar</button>
+  <h2>Instalar a app</h2><div class="cartao" style="text-align:center">
     <img data-logo="completo" style="width:140px;height:140px;border-radius:26px" alt="JMUT">
     <p>Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.</p>
     <button class="btn" onclick="instalar()">Instalar a app no telemóvel</button>
@@ -1811,7 +1839,7 @@ function vAjuda() {
   const direcao = souAdmin() ? `
     <div class="cartao"><b>Direção (só para administradores)</b><p>Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.</p></div>
     <div class="cartao"><b>Acesso</b><p>Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.</p></div>` : '';
-  $('#app').innerHTML = '<h2>Ajuda</h2>' + comum + direcao;
+  $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('menu')">← Voltar</button><h2>Ajuda</h2>` + comum + direcao;
 }
 
 const paramRecuperar = new URLSearchParams(location.search).get('recuperar');
