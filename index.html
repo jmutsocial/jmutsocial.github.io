@@ -188,26 +188,26 @@ const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
 // ---------- idioma PT/FR + modo escuro (preferência do aparelho) ----------
 let idioma = localStorage.getItem('jmut_idioma') || 'pt';
 const TEXTOS = {
-  mural:['Mural','Mur'], mensagens:['Mensagens','Messages'], palavra:['Palavra','Parole'],
-  oracao:['Oração','Prière'], perfil:['Perfil','Profil'], alertas:['Alertas','Alertes'],
-  direcao:['Direção','Direction'], acesso:['Acesso','Accès'], instalar:['Instalar','Installer'],
-  ajuda:['Ajuda','Aide'], mais:['Mais','Plus'], eventos:['Eventos','Événements'],
-  maisOpcoes:['Mais opções','Plus d\'options'], enviar:['Enviar','Envoyer'],
-  publicar:['Publicar','Publier'], novaConversa:['Nova conversa','Nouvelle conversation'],
-  voltar:['Voltar','Retour'], foto:['Foto','Photo'], comentar:['Comentar...','Commenter...'],
-  escreveMensagem:['Escreve a mensagem...','Écris le message...'],
-  aEscrever:['a escrever…','en train d\'écrire…'],
-  ultimoVisto:['último visto','vu pour la dernière fois'],
-  aniversariantes:['Aniversariantes de hoje','Anniversaires du jour'],
-  enquete:['Enquete','Sondage'], votar:['Votar','Voter'], votos:['votos','votes'],
-  fixada:['Publicação fixada','Publication épinglée'], denunciar:['Denunciar','Signaler'],
-  modoEscuro:['Modo escuro','Mode sombre'], idioma:['Idioma','Langue'],
-  partilha:['Partilha uma palavra, um testemunho...','Partage une parole, un témoignage...'],
-  visivel24:['A publicação fica visível por 24 h.','La publication reste visible 24 h.'],
-  oficial:['Publicação oficial','Publication officielle'],
-  semMensagens:['Ainda não tens conversas','Tu n\'as pas encore de conversations']
+  mural:['Mural','Mur','Wall'], mensagens:['Mensagens','Messages','Messages'], palavra:['Palavra','Parole','Word'],
+  oracao:['Oração','Prière','Prayer'], perfil:['Perfil','Profil','Profile'], alertas:['Alertas','Alertes','Alerts'],
+  direcao:['Direção','Direction','Direction'], acesso:['Acesso','Accès','Access'], instalar:['Instalar','Installer','Install'],
+  ajuda:['Ajuda','Aide','Help'], mais:['Mais','Plus','More'], eventos:['Eventos','Événements','Events'],
+  maisOpcoes:['Mais opções','Plus d\'options','More options'], enviar:['Enviar','Envoyer','Send'],
+  publicar:['Publicar','Publier','Post'], novaConversa:['Nova conversa','Nouvelle conversation','New conversation'],
+  voltar:['Voltar','Retour','Back'], foto:['Foto','Photo','Photo'], comentar:['Comentar...','Commenter...','Comment...'],
+  escreveMensagem:['Escreve a mensagem...','Écris le message...','Write a message...'],
+  aEscrever:['a escrever…','en train d\'écrire…','typing…'],
+  ultimoVisto:['último visto','vu pour la dernière fois','last seen'],
+  aniversariantes:['Aniversariantes de hoje','Anniversaires du jour','Anniversaries today'],
+  enquete:['Enquete','Sondage','Poll'], votar:['Votar','Voter','Vote'], votos:['votos','votes','votes'],
+  fixada:['Publicação fixada','Publication épinglée','Pinned post'], denunciar:['Denunciar','Signaler','Report'],
+  modoEscuro:['Modo escuro','Mode sombre','Dark mode'], idioma:['Idioma','Langue','Language'],
+  partilha:['Partilha uma palavra, um testemunho...','Partage une parole, un témoignage...','Share a word, a testimony...'],
+  visivel24:['A publicação fica visível por 24 h.','La publication reste visible 24 h.','The post stays visible for 24 h.'],
+  oficial:['Publicação oficial','Publication officielle','Official post'],
+  semMensagens:['Ainda não tens conversas','Tu n\'as pas encore de conversations','No conversations yet']
 };
-const tr = k => (TEXTOS[k] ? TEXTOS[k][idioma === 'fr' ? 1 : 0] : k);
+const tr = k => (TEXTOS[k] ? TEXTOS[k][idioma === 'fr' ? 1 : idioma === 'en' ? 2 : 0] : k);
 function aplicarTema() {
   document.body.classList.toggle('escuro',
     localStorage.getItem('jmut_escuro') === '1');
@@ -216,8 +216,10 @@ function alternarEscuro() {
   const novo = localStorage.getItem('jmut_escuro') === '1' ? '0' : '1';
   localStorage.setItem('jmut_escuro', novo); aplicarTema(); desenhar();
 }
+function definirIdioma(l) { idioma = l; localStorage.setItem('jmut_idioma', l);
+  document.documentElement.lang = l; desenhar(); }
 function alternarIdioma() {
-  idioma = idioma === 'fr' ? 'pt' : 'fr';
+  idioma = idioma === 'pt' ? 'fr' : idioma === 'fr' ? 'en' : 'pt';
   localStorage.setItem('jmut_idioma', idioma);
   document.documentElement.lang = idioma; desenhar();
 }
@@ -1018,7 +1020,7 @@ function vMensagens() {
     const outro = membro(conversaCom);
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
     const aEscrever = (dados.digitando || []).includes(conversaCom);
-    const visto = outro.ultimoVisto
+    const visto = outro.online ? 'online' : outro.ultimoVisto
       ? tr('ultimoVisto') + ' ' + tempoRelativo(outro.ultimoVisto) : '';
     $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;conversaLidaPara=null;conversaScrollId=null;respostaA=null;fotoMensagem='';desenhar()">← ${tr('voltar')}</button>
       <div style="margin:12px 0">${cabecalhoMembro(outro, aEscrever ? tr('aEscrever') : visto)}</div>
@@ -1031,6 +1033,7 @@ function vMensagens() {
           <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
           <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
           <span class="hora">${tempoRelativo(m.criadoEm)}</span>
+          ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffd9f7' : 'rgba(255,255,255,.65)'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
           <button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       ${respostaA ? `<div class="citada" style="margin-top:8px"><b>${esc(respostaA.nome)}</b><br>${esc(respostaA.texto)} <button class="btn-mini" onclick="respostaA=null;desenhar()">×</button></div>` : ''}
       ${fotoMensagem ? `<div class="previa-foto"><img src="${fotoMensagem}" alt="Foto escolhida"><button title="Remover foto" aria-label="Remover foto" onclick="fotoMensagem='';desenhar()">${ICO_X}</button></div>` : ''}
@@ -1423,16 +1426,31 @@ async function limparAlertas(btn) {
   await api('limparAlertasLidos');
 }
 
+
+let menuPerfilAberto = false, secaoPerfil = '';
+function alternarMenuPerfil() { menuPerfilAberto = !menuPerfilAberto; desenhar(); }
+function abrirSecaoPerfil(s) { secaoPerfil = secaoPerfil === s ? '' : s; menuPerfilAberto = false; desenhar(); }
+
 function vPerfil() {
   const eu = dados.eu;
-  $('#app').innerHTML = `<h2>${tr('perfil')}</h2><div class="cartao" style="text-align:center">
+  $('#app').innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><h2>${tr('perfil')}</h2>
+    <button class="btn-mini" aria-label="Opções do perfil" title="Opções" onclick="alternarMenuPerfil()" style="font-size:22px;line-height:1;color:var(--roxo);padding:6px 10px">☰</button></div>
+    ${menuPerfilAberto ? `<div class="cartao" style="padding:8px">
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('editar')">Editar perfil</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('privacidade')">Privacidade</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('seguranca')">Segurança</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('definicoes')">Definições</button>
+      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('ajuda')">Ajuda · Sobre</button>
+    </div>` : ''}<div class="cartao" style="text-align:center">
     <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
     <h3>${esc(eu.nome)}${selo(eu)}</h3>
-    <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label></div>
-    <div class="cartao"><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
+    ${eu.bio ? `<p>${esc(eu.bio)}</p>` : ''}
+    <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + ' anos' : ''}</p></div>
+    ${secaoPerfil === 'editar' ? `<div class="cartao"><h3>Editar perfil</h3>
+    <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
     <textarea id="pf-bio" placeholder="Bio">${esc(eu.bio)}</textarea>
     <input id="pf-cidade" value="${esc(eu.cidade)}" placeholder="Cidade">
-    <input id="pf-pais" value="${esc(eu.pais)}" placeholder="País">
+    <input id="pf-pais" value="${esc(eu.pais)}" placeholder="País" list="lista-paises"><datalist id="lista-paises"><option value="Angola"><option value="Brasil"><option value="Moçambique"><option value="Portugal"><option value="República Democrática do Congo"><option value="Congo"><option value="França"><option value="Bélgica"><option value="Suíça"><option value="Canadá"><option value="Estados Unidos"><option value="África do Sul"><option value="Namíbia"><option value="Zâmbia"><option value="São Tomé e Príncipe"><option value="Cabo Verde"><option value="Guiné-Bissau"><option value="Madagáscar"><option value="Ruanda"><option value="Burundi"><option value="Camarões"><option value="Gabão"><option value="Reino Unido"><option value="Alemanha"><option value="Espanha"><option value="Itália"><option value="Holanda"><option value="Luxemburgo"><option value="Outro"></datalist>
     <input id="pf-igreja" value="${esc(eu.igreja)}" placeholder="Igreja / tabernáculo">
     <label class="meta">Data de aniversário (dia · mês · ano)</label>
     <div style="display:flex;gap:8px">
@@ -1440,22 +1458,39 @@ function vPerfil() {
       <select id="pf-aniv-mes" style="flex:2"><option value="">Mês</option>${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${(eu.aniversario||'').slice(5,7)===String(i+1).padStart(2,'0')?'selected':''}>${m}</option>`).join('')}</select>
       <select id="pf-aniv-ano" style="flex:1"><option value="">Ano</option>${Array.from({length:90},(_,i)=>{const a=new Date().getFullYear()-i;return `<option value="${a}" ${(eu.aniversario||'').slice(0,4)==String(a)?'selected':''}>${a}</option>`}).join('')}</select>
     </div>
+    <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>` : ''}
+    ${secaoPerfil === 'privacidade' ? `<div class="cartao"><h3>Privacidade</h3>
+    <label class="meta"><input id="pf-online" type="checkbox" style="width:auto" ${eu.mostrarOnline === false ? '' : 'checked'}> Mostrar estado online</label>
     <label class="meta"><input id="pf-ultimo-visto" type="checkbox" style="width:auto" ${eu.mostrarUltimoVisto === false ? '' : 'checked'}> Mostrar o meu último visto</label>
-    <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>
-    <div class="cartao"><h3>${tr('modoEscuro')} · ${tr('idioma')}</h3>
+    <label class="meta"><input id="pf-exibir-idade" type="checkbox" style="width:auto" ${eu.exibirIdade ? 'checked' : ''}> Exibir a minha idade no perfil</label>
+    <label class="meta"><input id="pf-confirmacao-leitura" type="checkbox" style="width:auto" ${eu.mostrarConfirmacaoLeitura === false ? '' : 'checked'}> Confirmação de leitura (sinal de visto)</label>
+    <p class="meta">Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.</p>
+    <p class="meta">Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.</p>
+    <button class="btn sec peq" onclick="guardarPerfil(this)">Guardar privacidade</button>
+    <p style="margin-top:10px"><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
+    ${secaoPerfil === 'definicoes' ? `<div class="cartao"><h3>Definições</h3>
     <div class="acoes">
       <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
-      <button class="btn sec peq" onclick="alternarIdioma()">${tr('idioma')}: ${idioma === 'fr' ? 'Français' : 'Português'}</button>
-    </div></div>
-    <div class="cartao"><h3>Trocar senha</h3>
+    </div>
+    <p style="margin-top:12px"><b>${tr('idioma')}</b></p>
+    <div class="acoes">
+      <button class="btn ${idioma === 'pt' ? '' : 'sec'} peq" onclick="definirIdioma('pt')">Português</button>
+      <button class="btn ${idioma === 'fr' ? '' : 'sec'} peq" onclick="definirIdioma('fr')">Français</button>
+      <button class="btn ${idioma === 'en' ? '' : 'sec'} peq" onclick="definirIdioma('en')">English</button>
+    </div>
+    <p style="margin-top:12px"><b>${ICO_SINO} Notificações</b></p>
+    <p class="meta">Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.</p>
+    <button class="btn sec peq" onclick="ativarNotificacoes(this)">Ativar notificações</button>
+    <hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0">
+    <button class="btn sec" onclick="sair()">Sair da conta</button></div>` : ''}
+    ${secaoPerfil === 'seguranca' ? `<div class="cartao"><h3>Segurança</h3><b>Mudar senha</b>
     <input id="pf-senha-atual" type="password" placeholder="Senha atual">
     <input id="pf-senha-nova" type="password" placeholder="Nova senha">
-    <button class="btn sec" onclick="trocarSenha(this)">Trocar senha</button></div>
-    <button class="btn sec" onclick="sair()">Sair</button>
-    ${eu.papel !== 'direcao' ? `<div class="cartao" style="margin-top:14px"><h3>Excluir a minha conta</h3>
+    <button class="btn sec" onclick="trocarSenha(this)">Mudar senha</button>
+    ${eu.papel !== 'direcao' ? `<hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0"><b>Excluir a minha conta</b>
     <p class="meta">Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.</p>
     <input id="pf-senha-excluir" type="password" placeholder="Confirma com a tua senha">
-    <button class="btn sec" onclick="excluirMinhaConta(this)">Excluir a minha conta</button></div>` : ''}`;
+    <button class="btn sec" onclick="excluirMinhaConta(this)">Excluir a minha conta</button>` : ''}</div>` : ''}`;
 }
 async function mudarFoto(input) {
   const f = input.files[0]; input.value = ''; if (!f) return;
@@ -1475,11 +1510,22 @@ async function mudarFoto(input) {
   }
 }
 async function guardarPerfil(btn) {
-  const campos = { nome: $('#pf-nome').value, bio: $('#pf-bio').value,
-    cidade: $('#pf-cidade').value, pais: $('#pf-pais').value, igreja: $('#pf-igreja').value,
-    aniversario: ($('#pf-aniv-dia').value && $('#pf-aniv-mes').value)
-      ? (($('#pf-aniv-ano').value || '2000') + '-' + $('#pf-aniv-mes').value + '-' + $('#pf-aniv-dia').value) : '',
-    mostrarUltimoVisto: $('#pf-ultimo-visto').checked };
+  const val = id => { const el = $(id); return el ? el.value : null; };
+  const campos = { nome: val('#pf-nome') ?? dados.eu.nome, bio: val('#pf-bio') ?? dados.eu.bio,
+    cidade: val('#pf-cidade') ?? dados.eu.cidade, pais: val('#pf-pais') ?? dados.eu.pais,
+    igreja: val('#pf-igreja') ?? dados.eu.igreja,
+    aniversario: val('#pf-aniv-dia') === null ? (dados.eu.aniversario || '')
+      : ((val('#pf-aniv-dia') && val('#pf-aniv-mes'))
+        ? ((val('#pf-aniv-ano') || '2000') + '-' + val('#pf-aniv-mes') + '-' + val('#pf-aniv-dia')) : ''),
+    mostrarUltimoVisto: $('#pf-ultimo-visto') ? $('#pf-ultimo-visto').checked
+      : dados.eu.mostrarUltimoVisto !== false,
+    mostrarConfirmacaoLeitura: $('#pf-confirmacao-leitura')
+      ? $('#pf-confirmacao-leitura').checked
+      : dados.eu.mostrarConfirmacaoLeitura !== false,
+    mostrarOnline: $('#pf-online') ? $('#pf-online').checked
+      : dados.eu.mostrarOnline !== false,
+    exibirIdade: $('#pf-exibir-idade') ? $('#pf-exibir-idade').checked
+      : !!dados.eu.exibirIdade };
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('atualizarPerfil', campos);
   if (d.ok) { Object.assign(dados.eu, campos);
@@ -1499,7 +1545,7 @@ function vPerfilPublico() {
   $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('mural')">← Voltar</button>
     <div class="cartao" style="text-align:center"><div style="display:flex;justify-content:center">${avatar(m, true)}</div>
     <h3>${esc(m.nome)}${selo(m)}</h3><p>${esc(m.bio || '')}</p>
-    <p class="meta">${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}</p>
+    <p class="meta">${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}${m.idade ? ' · ' + m.idade + ' anos' : ''}</p>
     ${m.id !== dados.eu.id ? `<button class="btn" onclick="conversaCom='${m.id}';vista='mensagens';desenhar()">Enviar mensagem</button>` : ''}</div>
     <h3>Publicações</h3>` + (posts.map(p => `<div class="cartao">
       <div class="meta">${tempoRelativo(p.criadoEm)}</div>
@@ -1697,11 +1743,7 @@ function vInstalar() {
     <img data-logo="completo" style="width:140px;height:140px;border-radius:26px" alt="JMUT">
     <p>Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.</p>
     <button class="btn" onclick="instalar()">Instalar a app no telemóvel</button>
-    <p class="meta">Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».</p></div>
-    <div class="cartao"><b>${ICO_SINO} Notificações</b>
-    <p>Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta, mesmo com a app em segundo plano.</p>
-    <button class="btn ${perm === 'granted' ? 'sec' : ''}" ${perm === 'granted' || perm === 'unsupported' ? 'disabled' : ''} onclick="ativarNotificacoes(this)">${rotuloNotif}</button>
-    <p class="meta">No iPhone, as notificações funcionam com a app instalada no ecrã principal.</p></div>`;
+    <p class="meta">Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».</p></div>`;
 }
 async function instalar() {
   if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; }
@@ -1712,7 +1754,7 @@ function vAjuda() {
   const comum = `
     <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
     <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
-    <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.</p></div>
+    <div class="cartao"><b>Notificações</b><p>Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.</p></div>
     <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
     <div class="cartao"><b>Alertas</b><p>Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.</p></div>
     <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
