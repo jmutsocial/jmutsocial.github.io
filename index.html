@@ -421,8 +421,7 @@ async function ativarNotificacoes(btn) {
     }
     await mostrarNotificacaoLocal('Rede Social Cristã JMUT',
       'Notificações ativadas. Deus te abençoe.', 'jmut-ativado');
-    desenhar();
-  } finally { fim(); }
+  } finally { fim(); desenhar(); }
 }
 function atualizarBadgeApp() {
   try {
@@ -1382,7 +1381,7 @@ function vAlertas() {
     // Abrir o grupo NAO marca nada como lido: cada alerta so
     // fica lido quando esse alerta e aberto.
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
-      <h2>${esc(alertaAberto)}</h2>` +
+      <h2>${esc(alertaAberto)}${(() => { const mem = dados.membros.find(m => m.nome === alertaAberto); return mem ? selo(mem) : ''; })()}</h2>` +
       (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(n.texto)}
         <div class="meta">${tempoRelativo(n.criadoEm)}${n.lida ? '' : ' · novo'}</div></div>
         <button class="btn-lixo" style="flex:none" title="Apagar alerta" aria-label="Apagar alerta" onclick="event.stopPropagation();apagarAlerta('${n.id}')">${ICO_LIXO}</button></div></div>`).join('')
@@ -1395,9 +1394,10 @@ function vAlertas() {
     grupos[o].total++; if (!n.lida) grupos[o].novas++; });
   $('#app').innerHTML = `<h2>Alertas</h2>
     <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button>` +
-    (Object.keys(grupos).map(o => `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
-      <b>${esc(o)}</b>${grupos[o].novas ? ` <span class="meta">· ${grupos[o].novas} nova(s)</span>` : ''}
-      <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
+    (Object.keys(grupos).map(o => { const mem = dados.membros.find(m => m.nome === o);
+      return `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
+      ${mem ? cabecalhoMembro(mem, (grupos[o].novas ? grupos[o].novas + ' nova(s) · ' : '') + grupos[o].total + ' alerta(s) — toca para ver')
+            : `<b>${esc(o)}</b><div class="meta">${grupos[o].total} alerta(s) — toca para ver</div>`}</div>`; }).join('')
       || '<div class="cartao vazio"><b>Sem alertas</b>Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.</div>');
 }
 function abrirAlerta(id, tipo, refId) {
