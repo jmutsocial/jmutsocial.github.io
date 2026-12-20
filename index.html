@@ -148,8 +148,8 @@ body.escuro nav.abas button.ativa .ico{background:#4a2547}
   <h1>REDE SOCIAL<br>CRISTÃ JMUT</h1></button>
   <div class="atalhos">
     <button class="btn-ico btn-atualizar" title="Atualizar" aria-label="Atualizar" onclick="atualizarManual(this)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
-    <button class="btn-ico" title="Instalar" aria-label="Instalar" onclick="mostrar('instalar')"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg></button>
-    <button class="btn-ico" title="Ajuda" aria-label="Ajuda" onclick="mostrar('ajuda')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5"/><circle cx="12" cy="17" r=".6"/></svg></button>
+    <button class="btn-ico" title="Eventos" aria-label="Eventos" onclick="mostrar('eventos')"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+    <button class="btn-ico" title="Menu" aria-label="Menu" onclick="abrirMenuGlobal()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 <div id="faixaPreview" class="faixa oculto"><span>Pré-visualização: a ver como utilizador normal</span>
@@ -587,7 +587,7 @@ function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; conve
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
 // ---------- entrada ----------
-function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
+function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   if (modo === 'registar') {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
@@ -640,7 +640,7 @@ async function recuperar(btn) {
 }
 // Ecrã do link de recuperação (?recuperar=TOKEN no e-mail).
 let tokenRecuperacao = '';
-function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
+function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
     <h2>Nova senha</h2><p>Cria a tua nova senha para entrares na Rede Social Cristã JMUT.</p>
@@ -680,7 +680,7 @@ function desenhar() {
     && Object.prototype.hasOwnProperty.call(camposGuardados, ativoEl.id))
     ? { id: ativoEl.id, inicio: ativoEl.selectionStart, fim: ativoEl.selectionEnd }
     : null;
-  setTimeout(aplicarLogos, 0);
+  setTimeout(() => { aplicarLogos(); traduzirInterface(); }, 0);
   $('#topo').classList.remove('oculto'); $('#abas').classList.remove('oculto');
   const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida && !(vista === 'mensagens' && m.deId === conversaCom)).length;
   const naoLidos = dados.notificacoes.filter(n => !n.lida).length;
@@ -1431,6 +1431,30 @@ let menuPerfilAberto = false, secaoPerfil = '';
 function alternarMenuPerfil() { menuPerfilAberto = !menuPerfilAberto; desenhar(); }
 function abrirSecaoPerfil(s) { secaoPerfil = secaoPerfil === s ? '' : s; menuPerfilAberto = false; desenhar(); }
 
+
+// Tradução completa da interface (textos dos membros ficam originais)
+const TRADUCAO = {
+ fr: {"Acesso à rede":"Accès au réseau","Acrescentar":"Ajouter","Acrescentar citação":"Ajouter une citation","Acrescentar evento":"Ajouter un événement","Ainda não há pedidos de oração":"Aucune demande de prière","Ainda não há publicações":"Aucune publication","Ajusta a foto ao quadrado":"Ajuste la photo au carré","Amém":"Amen","Apagar conteúdo":"Supprimer le contenu","Bem-vindo à Rede Social Cristã JMUT":"Bienvenue au Réseau Social Chrétien JMUT","CITAÇÃO DO PROFETA":"CITATION DU PROPHÈTE","Contas suspensas":"Comptes suspendus","Criar conta":"Créer un compte","Criar enquete":"Créer un sondage","Deus te abençoe. Bem-vindo!":"Que Dieu te bénisse. Bienvenue !","Enviar link":"Envoyer le lien","Enviar mensagem":"Envoyer un message","Esqueci a minha senha":"Mot de passe oublié","Guardar nova senha":"Enregistrer le mot de passe","Instalar no telefone":"Installer sur le téléphone","Já tenho conta":"J'ai déjà un compte","Limpar alertas lidos":"Effacer les alertes lues","Membros aprovados":"Membres approuvés","Nada encontrado":"Rien trouvé","Nenhuma conta pendente.":"Aucun compte en attente.","Nenhuma conta suspensa.":"Aucun compte suspendu.","Palavra e Oração":"Parole et Prière","Perfil e selos":"Profil et badges","Regras de comunhão":"Règles de communion","Contactos":"Contacts","Publicações":"Publications","Sem mensagens ainda":"Aucun message","Versículo do dia":"Verset du jour","VERSÍCULO DO DIA":"VERSET DU JOUR","Entrar":"Entrer","E-mail":"E-mail","Senha":"Mot de passe","Cancelar":"Annuler","Usar foto":"Utiliser la photo","Fechar":"Fermer","Pesquisar":"Rechercher","Título":"Titre","Local":"Lieu","Descrição":"Description","Guardar":"Enregistrer","Apagar":"Supprimer","Suspender":"Suspendre","Reativar":"Réactiver","Aprovar":"Approuver","Recusar":"Refuser","Fixar":"Épingler","Desfixar":"Désépingler","Arquivar":"Archiver","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"Un espace de communion des Jeunes du Message du Temps de la Fin : partage la Parole, prie pour les frères et converse en édification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Publie des textes et des photos, commente et dis Amen. La publication reste visible 24 h ; les demandes de prière 7 jours. En haut, le verset du jour. Tire vers le bas pour actualiser.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"Dans la Parole : prédications, vidéos et méditations. Dans la Prière, laisse ta demande et intercède pour les frères.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Publie avec respect et édification. Le contenu offensant peut être retiré par la direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions : parle à la direction via Messages, ou suis JMUT News sur Facebook et Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Supprime définitivement le compte, publications, commentaires, messages et prières. Irréversible.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"Activé : l’expéditeur voit ✓✓ quand tu lis. Désactivé : tu lis sans qu’il le sache — et tu ne vois pas non plus les coches.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Les autres voient seulement le jour et le mois de ton anniversaire, jamais l’année.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Installe le Réseau Social Chrétien JMUT sur ton téléphone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android : un clic installe. iPhone : Partager → « Sur l’écran d’accueil ».","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Reçois une alerte pour chaque message ou notification. Sur iPhone, avec l’app installée.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"Le compte attend l’approbation de la direction. Confirmation par e-mail.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Écris ton e-mail et nous t’enverrons un lien pour un nouveau mot de passe.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Crée ton nouveau mot de passe pour entrer.",'Editar perfil':'Modifier le profil','Privacidade':'Confidentialité','Segurança':'Sécurité','Definições':'Paramètres','Mudar foto':'Changer la photo','Nome':'Nom','Cidade':'Ville','País':'Pays','Igreja / tabernáculo':'Église / tabernacle','Guardar perfil':'Enregistrer','Guardar privacidade':'Enregistrer','Mostrar estado online':'Afficher le statut en ligne','Mostrar o meu último visto':'Afficher ma dernière visite','Exibir a minha idade no perfil':'Afficher mon âge','Confirmação de leitura (sinal de visto)':'Confirmation de lecture','Política de Privacidade':'Politique de confidentialité','Mudar senha':'Changer le mot de passe','Senha atual':'Mot de passe actuel','Nova senha':'Nouveau mot de passe','Excluir a minha conta':'Supprimer mon compte','Confirma com a tua senha':'Confirme avec ton mot de passe','Notificações':'Notifications','Ativar notificações':'Activer les notifications','Sair da conta':'Se déconnecter','Voltar':'Retour','Ajuda':'Aide','Instalar a app':'Installer l’application','Eventos':'Événements','Alertas':'Alertes','Nova conversa':'Nouvelle conversation','Responder':'Répondre','Apagar publicação':'Supprimer','Denunciar':'Signaler','Publicar':'Publier','Enviar':'Envoyer','online':'en ligne','anos':'ans','Data de aniversário (dia · mês · ano)':'Date d’anniversaire (jour · mois · année)'},
+ en: {"Acesso à rede":"Network access","Acrescentar":"Add","Acrescentar citação":"Add quote","Acrescentar evento":"Add event","Ainda não há pedidos de oração":"No prayer requests yet","Ainda não há publicações":"No posts yet","Ajusta a foto ao quadrado":"Adjust the photo to square","Amém":"Amen","Apagar conteúdo":"Delete content","Bem-vindo à Rede Social Cristã JMUT":"Welcome to the JMUT Christian Social Network","CITAÇÃO DO PROFETA":"QUOTE OF THE PROPHET","Contas suspensas":"Suspended accounts","Criar conta":"Create account","Criar enquete":"Create poll","Deus te abençoe. Bem-vindo!":"God bless you. Welcome!","Enviar link":"Send link","Enviar mensagem":"Send message","Esqueci a minha senha":"Forgot my password","Guardar nova senha":"Save new password","Instalar no telefone":"Install on phone","Já tenho conta":"I already have an account","Limpar alertas lidos":"Clear read alerts","Membros aprovados":"Approved members","Nada encontrado":"Nothing found","Nenhuma conta pendente.":"No pending accounts.","Nenhuma conta suspensa.":"No suspended accounts.","Palavra e Oração":"Word and Prayer","Perfil e selos":"Profile and badges","Regras de comunhão":"Fellowship rules","Contactos":"Contacts","Publicações":"Posts","Sem mensagens ainda":"No messages yet","Versículo do dia":"Verse of the day","VERSÍCULO DO DIA":"VERSE OF THE DAY","Entrar":"Log in","E-mail":"Email","Senha":"Password","Cancelar":"Cancel","Usar foto":"Use photo","Fechar":"Close","Pesquisar":"Search","Título":"Title","Local":"Place","Descrição":"Description","Guardar":"Save","Apagar":"Delete","Suspender":"Suspend","Reativar":"Reactivate","Aprovar":"Approve","Recusar":"Decline","Fixar":"Pin","Desfixar":"Unpin","Arquivar":"Archive","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"A fellowship space for the Youth of the End-Time Message: share the Word, pray for the brothers and talk in edification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Post texts and photos, comment and say Amen. Posts stay visible 24 h; prayer requests 7 days. At the top, the verse of the day. Pull down to refresh.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"In the Word: sermons, videos and meditations. In Prayer, leave your request and intercede for the brothers.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Post with respect and edification. Offensive content may be removed by the direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions: talk to the direction via Messages, or follow JMUT News on Facebook and Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Permanently deletes the account, posts, comments, messages and prayers. No way back.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"On: senders see ✓✓ when you read. Off: you read without them knowing — and you also stop seeing ticks.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Others see only your birthday day and month, never the year.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Install the JMUT Christian Social Network on your phone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android: one tap installs. iPhone: Share → “Add to Home Screen”.","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Get notified for new messages and alerts. On iPhone, with the app installed.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"The account awaits direction approval. Email confirmation will follow.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Enter your email and we will send a link to create a new password.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Create your new password to log in.",'Editar perfil':'Edit profile','Privacidade':'Privacy','Segurança':'Security','Definições':'Settings','Mudar foto':'Change photo','Nome':'Name','Cidade':'City','País':'Country','Igreja / tabernáculo':'Church / tabernacle','Guardar perfil':'Save profile','Guardar privacidade':'Save privacy','Mostrar estado online':'Show online status','Mostrar o meu último visto':'Show my last seen','Exibir a minha idade no perfil':'Show my age on profile','Confirmação de leitura (sinal de visto)':'Read receipts (seen ticks)','Política de Privacidade':'Privacy Policy','Mudar senha':'Change password','Senha atual':'Current password','Nova senha':'New password','Excluir a minha conta':'Delete my account','Confirma com a tua senha':'Confirm with your password','Notificações':'Notifications','Ativar notificações':'Enable notifications','Sair da conta':'Log out','Voltar':'Back','Ajuda':'Help','Instalar a app':'Install the app','Eventos':'Events','Alertas':'Alerts','Nova conversa':'New conversation','Responder':'Reply','Apagar publicação':'Delete post','Denunciar':'Report','Publicar':'Post','Enviar':'Send','online':'online','anos':'years old','Data de aniversário (dia · mês · ano)':'Birthday (day · month · year)'}
+};
+function traduzirInterface() {
+  const mapa = TRADUCAO[idioma]; if (!mapa) return;
+  const andar = no => {
+    if (no.nodeType === 3) {
+      const limpo = no.textContent.trim();
+      if (mapa[limpo]) no.textContent = no.textContent.replace(limpo, mapa[limpo]);
+      return;
+    }
+    if (no.nodeType !== 1) return;
+    if (no.placeholder && mapa[no.placeholder]) no.placeholder = mapa[no.placeholder];
+    if (no.title && mapa[no.title]) no.title = mapa[no.title];
+    no.childNodes.forEach(andar);
+  };
+  andar(document.getElementById('app'));
+}
+function abrirMenuGlobal() { vista = 'perfil'; menuPerfilAberto = true; secaoPerfil = ''; desenhar(); }
+function voltarSecao() { secaoPerfil = ''; menuPerfilAberto = true; desenhar(); }
+
 function vPerfil() {
   const eu = dados.eu;
   $('#app').innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><h2>${tr('perfil')}</h2>
@@ -1440,13 +1464,12 @@ function vPerfil() {
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('privacidade')">Privacidade</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('seguranca')">Segurança</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('definicoes')">Definições</button>
-      <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="mostrar('ajuda')">Ajuda · Sobre</button>
     </div>` : ''}<div class="cartao" style="text-align:center">
     <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
     <h3>${esc(eu.nome)}${selo(eu)}</h3>
     ${eu.bio ? `<p>${esc(eu.bio)}</p>` : ''}
     <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + ' anos' : ''}</p></div>
-    ${secaoPerfil === 'editar' ? `<div class="cartao"><h3>Editar perfil</h3>
+    ${secaoPerfil === 'editar' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Editar perfil</h3>
     <label class="btn sec peq" id="lbl-foto">Mudar foto<input type="file" accept="image/*" class="oculto" onchange="mudarFoto(this)"></label><input id="pf-nome" value="${esc(eu.nome)}" placeholder="Nome">
     <textarea id="pf-bio" placeholder="Bio">${esc(eu.bio)}</textarea>
     <input id="pf-cidade" value="${esc(eu.cidade)}" placeholder="Cidade">
@@ -1459,7 +1482,7 @@ function vPerfil() {
       <select id="pf-aniv-ano" style="flex:1"><option value="">Ano</option>${Array.from({length:90},(_,i)=>{const a=new Date().getFullYear()-i;return `<option value="${a}" ${(eu.aniversario||'').slice(0,4)==String(a)?'selected':''}>${a}</option>`}).join('')}</select>
     </div>
     <button class="btn" onclick="guardarPerfil(this)">Guardar perfil</button></div>` : ''}
-    ${secaoPerfil === 'privacidade' ? `<div class="cartao"><h3>Privacidade</h3>
+    ${secaoPerfil === 'privacidade' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Privacidade</h3>
     <label class="meta"><input id="pf-online" type="checkbox" style="width:auto" ${eu.mostrarOnline === false ? '' : 'checked'}> Mostrar estado online</label>
     <label class="meta"><input id="pf-ultimo-visto" type="checkbox" style="width:auto" ${eu.mostrarUltimoVisto === false ? '' : 'checked'}> Mostrar o meu último visto</label>
     <label class="meta"><input id="pf-exibir-idade" type="checkbox" style="width:auto" ${eu.exibirIdade ? 'checked' : ''}> Exibir a minha idade no perfil</label>
@@ -1468,7 +1491,7 @@ function vPerfil() {
     <p class="meta">Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.</p>
     <button class="btn sec peq" onclick="guardarPerfil(this)">Guardar privacidade</button>
     <p style="margin-top:10px"><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
-    ${secaoPerfil === 'definicoes' ? `<div class="cartao"><h3>Definições</h3>
+    ${secaoPerfil === 'definicoes' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Definições</h3>
     <div class="acoes">
       <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
     </div>
@@ -1483,7 +1506,7 @@ function vPerfil() {
     <button class="btn sec peq" onclick="ativarNotificacoes(this)">Ativar notificações</button>
     <hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0">
     <button class="btn sec" onclick="sair()">Sair da conta</button></div>` : ''}
-    ${secaoPerfil === 'seguranca' ? `<div class="cartao"><h3>Segurança</h3><b>Mudar senha</b>
+    ${secaoPerfil === 'seguranca' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Segurança</h3><b>Mudar senha</b>
     <input id="pf-senha-atual" type="password" placeholder="Senha atual">
     <input id="pf-senha-nova" type="password" placeholder="Nova senha">
     <button class="btn sec" onclick="trocarSenha(this)">Mudar senha</button>
