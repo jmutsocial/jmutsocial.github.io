@@ -147,6 +147,15 @@ label.meta{display:block;margin:12px 0}
 .nao-lido{background:#f7eef6!important;border-color:#6C1C65!important}
 .nao-lido .nome{font-weight:800}
 .sinal-novo{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#6C1C65;color:#fff;font-size:12px;font-weight:700;flex:none}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.chip{border:1.5px solid var(--borda);background:#fff;color:var(--cinza);border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+.chip.ativa{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.numeros-perfil{display:flex;justify-content:center;gap:34px;margin:14px 0 4px}
+.numeros-perfil button{background:none;border:0;cursor:pointer;font-family:inherit;color:inherit;padding:2px 4px}
+.numeros-perfil b{display:block;font-size:19px;color:var(--roxo)}
+.numeros-perfil span{font-size:12px;color:var(--cinza)}
+body.escuro .chip{background:#2a1a2e}
+body.escuro .chip.ativa{background:var(--roxo);color:#fff}
 </style>
 </head>
 <body>
@@ -184,6 +193,7 @@ const LOGO_COMPLETO = 'logo-rede-completo.png';
 function aplicarLogos() { document.querySelectorAll('img[data-logo]').forEach(i => { i.src = i.dataset.logo === 'completo' ? LOGO_COMPLETO : LOGO_ICONE; }); }
 let token = localStorage.getItem('jmut_token') || '';
 let alertaAberto = null, novaConversa = false;
+let filtroMural = 'tudo', visibilidadePost = 'todos', listaDe = null;
 let conversaLidaPara = null, conversaScrollId = null, conversaScrollQtd = 0;
 let dados = null, vista = 'mural', conversaCom = null, perfilDe = null, preview = false;
 let promptInstalar = null;
@@ -193,7 +203,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let mapaMembros = {};
 const membro = id => mapaMembros[id] || { nome: 'Membro' };
 function ocupado(btn, texto) { if (!btn) return () => {};
-  const antes = btn.textContent; btn.disabled = true; btn.textContent = texto || 'A guardar…';
+  const antes = btn.textContent; btn.disabled = true;
+  btn.textContent = (typeof traduzirTexto === 'function'
+    ? traduzirTexto(texto || 'A guardar…') : (texto || 'A guardar…'));
   return () => { btn.disabled = false; btn.textContent = antes; }; }
 const souAdmin = () => !preview && dados && (dados.eu.papel === 'admin' || dados.eu.papel === 'direcao');
 const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
@@ -218,7 +230,16 @@ const TEXTOS = {
   partilha:['Partilha uma palavra, um testemunho...','Partage une parole, un témoignage...','Share a word, a testimony...'],
   visivel24:['A publicação fica visível por 24 h.','La publication reste visible 24 h.','The post stays visible for 24 h.'],
   oficial:['Publicação oficial','Publication officielle','Official post'],
-  semMensagens:['Ainda não tens conversas','Tu n\'as pas encore de conversations','No conversations yet']
+  semMensagens:['Ainda não tens conversas','Tu n\'as pas encore de conversations','No conversations yet'],
+  seguir:['Seguir','Suivre','Follow'], aSeguir:['A seguir','Suivi','Following'],
+  seguidores:['Seguidores','Abonnés','Followers'],
+  todos:['Tudo','Tout','All'], quemSigo:['Quem sigo','Ceux que je suis','Following'],
+  minhaCidade:['Minha cidade','Ma ville','My city'],
+  todosMembros:['Todos os membros','Tous les membres','All members'],
+  soSeguidores:['Só seguidores','Abonnés uniquement','Followers only'],
+  bloquear:['Bloquear','Bloquer','Block'], desbloquear:['Desbloquear','Débloquer','Unblock'],
+  bloqueados:['Membros bloqueados','Membres bloqués','Blocked members'],
+  enviarMensagem:['Enviar mensagem','Envoyer un message','Send message']
 };
 const tr = k => (TEXTOS[k] ? TEXTOS[k][idioma === 'fr' ? 1 : idioma === 'en' ? 2 : 0] : k);
 function aplicarTema() {
@@ -327,11 +348,13 @@ setInterval(() => {
 function textoExpiracao(iso) {
   const seg = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
   const dias = Math.floor(seg / 86400);
-  if (dias >= 1) return 'Expira em ' + dias + (dias === 1 ? ' dia' : ' dias');
+  if (dias >= 1) return idioma === 'fr' ? 'Expire dans ' + dias + (dias === 1 ? ' jour' : ' jours')
+    : idioma === 'en' ? 'Expires in ' + dias + (dias === 1 ? ' day' : ' days')
+    : 'Expira em ' + dias + (dias === 1 ? ' dia' : ' dias');
   const horas = Math.floor(seg / 3600);
-  if (horas >= 1) return 'Expira em ' + horas + ' h';
+  if (horas >= 1) return (idioma === 'fr' ? 'Expire dans ' : idioma === 'en' ? 'Expires in ' : 'Expira em ') + horas + ' h';
   const min = Math.max(1, Math.floor(seg / 60));
-  return 'Expira em ' + min + ' min';
+  return (idioma === 'fr' ? 'Expire dans ' : idioma === 'en' ? 'Expires in ' : 'Expira em ') + min + ' min';
 }
 
 // ---------- poupança de tráfego: fotos/imagens já conhecidas ----------
@@ -470,7 +493,7 @@ function processarFila(forcar) {
     body: '{}' }).catch(() => {});
 }
 const ACOES_QUE_NOTIFICAM = ['registar', 'recuperarSenha', 'aprovarConta',
-  'enviarMensagem', 'amem', 'comentar', 'orarPor'];
+  'enviarMensagem', 'amem', 'comentar', 'orarPor', 'seguir'];
 async function api(acao, extra = {}) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
   try {
@@ -480,9 +503,15 @@ async function api(acao, extra = {}) {
       body: JSON.stringify({ p: { acao, token, ...extra } }), signal: ctrl.signal });
     const d = await r.json();
     if (d && d.ok && ACOES_QUE_NOTIFICAM.indexOf(acao) >= 0) processarFila(true);
+    if (d && typeof traduzirTexto === 'function') {
+      if (d.erro) d.erro = traduzirTexto(d.erro);
+      if (d.mensagem) d.mensagem = traduzirTexto(d.mensagem);
+    }
     return d;
   } catch (e) {
-    return { ok: false, erro: 'Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.' };
+    return { ok: false, erro: (typeof traduzirTexto === 'function'
+      ? traduzirTexto('Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.')
+      : 'Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.') };
   } finally { clearTimeout(t); }
 }
 async function atualizarManual(btn) {
@@ -543,7 +572,11 @@ async function recarregar(forcar) {
       (d.denuncias || []).map(x => x.id),
       d.membros.map(m => [m.aniversarioDia, m.ultimoVisto]),
       d.publicacoes.map(p => p.fixada),
-      d.mensagens.map(m => [m.amens, m.meuAmem])]);
+      d.mensagens.map(m => [m.amens, m.meuAmem]),
+      d.membros.map(m => [m.seguidores, m.aSeguir, m.euSigo, m.segueMe]),
+      (d.relacoes || []).map(r => r.seguidorId + '>' + r.seguidoId),
+      (d.bloqueados || []).map(m => m.id),
+      d.publicacoes.map(p => p.visibilidade)]);
     processarFila(false);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
@@ -588,6 +621,11 @@ function irParaDestino(urlDestino) {
       vista = 'mensagens';
       conversaCom = u.searchParams.get('com') || null;
       novaConversa = false; conversaLidaPara = null; conversaScrollId = null;
+    } else if (ir === 'perfil') {
+      const com = u.searchParams.get('com');
+      if (com) { perfilDe = com; vista = 'perfilPublico'; }
+      else vista = 'perfil';
+      conversaCom = null;
     } else if (ir === 'oracao') {
       vista = 'oracao'; conversaCom = null;
     } else if (ir === 'alertas') {
@@ -617,7 +655,7 @@ function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; conve
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
 // ---------- entrada ----------
-function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
+function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0); setTimeout(traduzirInterface, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   if (modo === 'registar') {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
@@ -649,13 +687,13 @@ function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash')
   }
 }
 async function entrar(btn) { const fim = ocupado(btn, 'A entrar…');
-  $('#msg').textContent = 'A entrar… pode demorar alguns segundos na primeira vez.';
+  $('#msg').textContent = traduzirTexto('A entrar… pode demorar alguns segundos na primeira vez.');
   const d = await api('entrar', { email: $('#e-email').value.trim(), senha: $('#e-senha').value });
   if (!d.ok) { fim(); $('#msg').textContent = d.erro; return; }
   token = d.token; localStorage.setItem('jmut_token', token); vista = 'mural'; recarregar();
 }
 async function registar(btn) { const fim = ocupado(btn, 'A criar conta…');
-  $('#msg').textContent = 'A criar a conta… pode demorar alguns segundos.';
+  $('#msg').textContent = traduzirTexto('A criar a conta… pode demorar alguns segundos.');
   const email = $('#r-email').value.trim();
   const d = await api('registar', { nome: $('#r-nome').value, email, senha: $('#r-senha').value,
     cidade: $('#r-cidade').value, pais: $('#r-pais').value, igreja: $('#r-igreja').value });
@@ -666,11 +704,11 @@ async function registar(btn) { const fim = ocupado(btn, 'A criar conta…');
 async function recuperar(btn) {
   const fim = ocupado(btn, 'A enviar…');
   await api('recuperarSenha', { email: $('#rec-email').value }); fim();
-  $('#msg').textContent = 'Se existir uma conta com esse e-mail, enviámos o link de recuperação (válido por 1 hora).';
+  $('#msg').textContent = traduzirTexto('Se existir uma conta com esse e-mail, enviámos o link de recuperação (válido por 1 hora).');
 }
 // Ecrã do link de recuperação (?recuperar=TOKEN no e-mail).
 let tokenRecuperacao = '';
-function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
+function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0); setTimeout(traduzirInterface, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
   $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
     <h2>Nova senha</h2><p>Cria a tua nova senha para entrares na Rede Social Cristã JMUT.</p>
@@ -681,13 +719,13 @@ function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.r
 }
 async function guardarNovaSenha(btn) {
   if ($('#ns-senha').value !== $('#ns-senha2').value) {
-    $('#msg').textContent = 'As senhas não coincidem. Tenta outra vez.'; return;
+    $('#msg').textContent = traduzirTexto('As senhas não coincidem. Tenta outra vez.'); return;
   }
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('redefinirSenha', { token: tokenRecuperacao, senha: $('#ns-senha').value });
   fim();
   if (d.ok) { tokenRecuperacao = ''; telaEntrada('entrar');
-    $('#msg').textContent = 'Senha alterada. Já podes entrar com a nova senha.'; }
+    $('#msg').textContent = traduzirTexto('Senha alterada. Já podes entrar com a nova senha.'); }
   else $('#msg').textContent = d.erro;
 }
 async function sair() { try { await api('sair'); } catch (e) {}
@@ -733,7 +771,8 @@ function desenhar() {
   $('#abas').innerHTML = principais.map(([v, rotulo, badge]) =>
     `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
-     perfil: vPerfil, menu: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
+     perfil: vPerfil, menu: vPerfil, perfilPublico: vPerfilPublico, listaSeguidores: vListaSeguidores,
+     direcao: vDirecao, acesso: vAcesso,
      eventos: vEventos, instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
   for (const id in camposGuardados) {
     const el = document.getElementById(id); if (!el) continue;
@@ -816,28 +855,54 @@ async function fixarPublicacao(id, fixar) {
 async function denunciar(tipo, refId) {
   if (!await confirmarJMUT(tr('denunciar'),
     idioma === 'fr' ? 'Signaler ce contenu à la direction ?'
+      : idioma === 'en' ? 'Report this content to the direction for review?'
                     : 'Denunciar este conteúdo à direção para análise?',
     tr('denunciar'))) return;
   const d = await api('denunciar', { tipo, refId, motivo: '' });
-  avisar(d.ok ? (idioma === 'fr' ? 'Signalement envoyé. Merci.'
+  avisar(d.ok ? (idioma === 'fr' ? 'Signalement envoyé. Merci.' : idioma === 'en' ? 'Report sent. Thank you.'
                                 : 'Denúncia enviada à direção. Obrigado.')
               : d.erro);
 }
+function postsFiltrados() {
+  if (filtroMural === 'quemSigo')
+    return dados.publicacoes.filter(post => post.oficial
+      || post.membroId === dados.eu.id || membro(post.membroId).euSigo);
+  if (filtroMural === 'cidade') {
+    const minha = (dados.eu.cidade || '').trim().toLowerCase();
+    if (!minha) return [];
+    return dados.publicacoes.filter(post => post.membroId === dados.eu.id
+      || (membro(post.membroId).cidade || '').trim().toLowerCase() === minha);
+  }
+  return dados.publicacoes;
+}
 function vMural() {
+  const posts = postsFiltrados();
+  const semCidade = filtroMural === 'cidade' && !(dados.eu.cidade || '').trim();
   $('#app').innerHTML = `<h2>${tr('mural')}</h2>${versiculoDoDia()}${cartaoAniversarios()}${cartoesEnquetes()}
+    <div class="filtros">
+      <button class="chip ${filtroMural === 'tudo' ? 'ativa' : ''}" onclick="filtroMural='tudo';desenhar()">${tr('todos')}</button>
+      <button class="chip ${filtroMural === 'quemSigo' ? 'ativa' : ''}" onclick="filtroMural='quemSigo';desenhar()">${tr('quemSigo')}</button>
+      <button class="chip ${filtroMural === 'cidade' ? 'ativa' : ''}" onclick="filtroMural='cidade';desenhar()">${tr('minhaCidade')}</button>
+    </div>
     <div class="cartao"><textarea id="novo-post" rows="3" placeholder="${tr('partilha')}"></textarea>
     ${fotoPost ? `<div class="previa-foto"><img src="${fotoPost}" alt="Foto escolhida">
       <button title="Remover foto" aria-label="Remover foto" onclick="removerFotoPost()">${ICO_X}</button></div>` : ''}
     ${souAdmin() ? '<label class="meta"><input type="checkbox" id="post-oficial" style="width:auto"> Publicação oficial da direção</label>' : ''}
+    <div class="filtros" style="margin:8px 0 0">
+      <button class="chip ${visibilidadePost === 'todos' ? 'ativa' : ''}" onclick="visibilidadePost='todos';desenhar()">${tr('todosMembros')}</button>
+      <button class="chip ${visibilidadePost === 'seguidores' ? 'ativa' : ''}" onclick="visibilidadePost='seguidores';desenhar()">${tr('soSeguidores')}</button>
+    </div>
     <div class="acoes" style="align-items:center">
       <label class="btn-foto">${ICO_IMAGEM} Foto<input type="file" accept="image/*" class="oculto" onchange="escolherFotoPost(this)"></label>
       <span class="meta">${tr('visivel24')}</span>
       <button class="btn" style="margin-left:auto" onclick="publicar(this)">${tr('publicar')}</button>
     </div></div>` +
-    (dados.publicacoes.length ? dados.publicacoes.map(post => {
+    (semCidade ? `<div class="cartao vazio"><b>${tr('minhaCidade')}</b>${idioma === 'fr' ? 'Ajoute ta ville dans Modifier le profil pour voir les publications de ta ville.' : idioma === 'en' ? 'Add your city in Edit profile to see posts from your city.' : 'Acrescenta a tua cidade em Editar perfil para veres as publicações da tua cidade.'}</div>`
+    : posts.length ? posts.map(post => {
       const autor = post.oficial ? { id: post.membroId, nome: 'JMUT', foto: LOGO_ICONE, seloVerificado: true } : membro(post.membroId);
       const meu = post.membroId === dados.eu.id;
-      const meta = [post.fixada ? tr('fixada') : '', post.oficial ? tr('oficial') : '', tempoRelativo(post.criadoEm)]
+      const meta = [post.fixada ? tr('fixada') : '', post.oficial ? tr('oficial') : '',
+        post.visibilidade === 'seguidores' ? tr('soSeguidores') : '', tempoRelativo(post.criadoEm)]
         .filter(Boolean).join(' · ');
       return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
         ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
@@ -845,13 +910,18 @@ function vMural() {
         ${meu && post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
         ${souAdmin() && !String(post.id).startsWith('temp') ? `<button class="btn sec peq" onclick="fixarPublicacao('${post.id}',${!post.fixada})">${post.fixada ? 'Desfixar' : 'Fixar'}</button>` : ''}
+        ${!meu && !post.oficial && !String(post.id).startsWith('temp') ? `<button class="btn ${autor.euSigo ? '' : 'sec'} peq" onclick="alternarSeguir('${post.membroId}')">${autor.euSigo ? tr('aSeguir') + ' ✓' : tr('seguir')}</button>` : ''}
         ${!meu && !String(post.id).startsWith('temp') ? `<button class="btn-mini" style="color:var(--cinza)" onclick="denunciar('publicacao','${post.id}')">${tr('denunciar')}</button>` : ''}
         ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
         ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId), tempoRelativo(c.criadoEm))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button class="btn-lixo" title="Apagar comentário" aria-label="Apagar comentário" onclick="apagarComentario('${post.id}','${c.id}')">${ICO_LIXO}</button>` : ''}</p></div>`).join('')}
         <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="${tr('comentar')}" onkeydown="if(event.key==='Enter')comentar('${post.id}',this.nextElementSibling)">
         <button class="btn sec peq" onclick="comentar('${post.id}',this)">${tr('enviar')}</button></div></div>`;
     }).join('')
-    : `<div class="cartao vazio"><b>Ainda não há publicações</b>Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.</div>`);
+    : filtroMural !== 'tudo'
+      ? `<div class="cartao vazio"><b>${idioma === 'fr' ? 'Rien ici pour le moment' : idioma === 'en' ? 'Nothing here yet' : 'Nada aqui por enquanto'}</b>${filtroMural === 'quemSigo'
+          ? (idioma === 'fr' ? 'Suis des frères pour voir leurs publications ici.' : idioma === 'en' ? 'Follow brothers to see their posts here.' : 'Segue irmãos para veres aqui as publicações deles.')
+          : (idioma === 'fr' ? 'Aucune publication de ta ville pour le moment.' : idioma === 'en' ? 'No posts from your city yet.' : 'Ainda não há publicações da tua cidade.')}</div>`
+      : `<div class="cartao vazio"><b>Ainda não há publicações</b>Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.</div>`);
 }
 function imagemPost(post) {
   if (!post.imagem) return '';
@@ -897,6 +967,8 @@ function recortarQuadrado(ficheiro, ladoMax, limite) {
           <button id="recorte-usar" style="flex:1;border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;background:#6C1C65;color:#fff;border:0">Usar foto</button>
         </div></div>`;
       document.body.appendChild(fundo);
+      fundo.querySelectorAll('b,p,button').forEach(el => {
+        el.textContent = traduzirTexto(el.textContent.trim()); });
       const caixa = fundo.querySelector('#recorte-caixa');
       const el = fundo.querySelector('#recorte-img');
       const zoom = fundo.querySelector('#recorte-zoom');
@@ -957,13 +1029,14 @@ async function publicar(btn) {
   const imagem = fotoPost;
   if (!texto && !imagem) { avisar('Escreve a publicação ou adiciona uma foto.'); return; }
   const oficial = !!$('#post-oficial')?.checked;
+  const visibilidade = oficial ? 'todos' : visibilidadePost;
   const fim = ocupado(btn, 'A publicar…');
   const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, imagem,
     imagemExpiraEm: new Date(Date.now() + 864e5).toISOString(),
-    oficial, criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
-  fotoPost = ''; limparCampos.add('novo-post');
+    oficial, visibilidade, criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
+  fotoPost = ''; visibilidadePost = 'todos'; limparCampos.add('novo-post');
   dados.publicacoes.unshift(temp); desenhar();
-  const d = await api('publicar', { texto, oficial, imagem });
+  const d = await api('publicar', { texto, oficial, imagem, visibilidade });
   if (!d.ok) {
     dados.publicacoes = dados.publicacoes.filter(p => p !== temp);
     fotoPost = imagem; desenhar();
@@ -995,10 +1068,10 @@ function janelaJMUT(titulo, texto, botoes) {
     fundo.innerHTML = `<div style="background:#fff;border-radius:22px;max-width:360px;width:100%;padding:24px;box-shadow:0 18px 50px rgba(108,28,101,.35);font-family:Poppins,sans-serif">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <img src="logo-rede-icone.png" style="width:34px;height:34px;border-radius:9px">
-        <b style="color:#6C1C65;font-size:17px">${titulo}</b></div>
-      <p style="margin:0 0 18px;color:#333;line-height:1.5">${texto}</p>
+        <b style="color:#6C1C65;font-size:17px">${traduzirTexto(titulo)}</b></div>
+      <p style="margin:0 0 18px;color:#333;line-height:1.5">${traduzirTexto(texto)}</p>
       <div style="display:flex;flex-direction:column;gap:9px">
-      ${botoes.map((b,i)=>`<button data-i="${i}" style="border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;${b.principal?'background:#6C1C65;color:#fff;border:0':'background:#fff;color:#6C1C65;border:1.5px solid #6C1C65'}">${b.rotulo}</button>`).join('')}
+      ${botoes.map((b,i)=>`<button data-i="${i}" style="border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;${b.principal?'background:#6C1C65;color:#fff;border:0':'background:#fff;color:#6C1C65;border:1.5px solid #6C1C65'}">${traduzirTexto(b.rotulo)}</button>`).join('')}
       </div></div>`;
     fundo.querySelectorAll('button').forEach(btn => btn.onclick = () => { fundo.remove(); resolve(botoes[+btn.dataset.i].valor); });
     fundo.onclick = e => { if (e.target === fundo) { fundo.remove(); resolve(null); } };
@@ -1035,11 +1108,16 @@ let fotoMensagem = '', respostaA = null, ultimoDigitando = 0;
 let gravador = null, gravando = false, inicioGravacao = 0;
 function resumoMensagem(m) {
   if (m.texto) return m.texto;
-  if (m.audio) return idioma === 'fr' ? 'Note vocale' : 'Nota de voz';
+  if (m.audio) return idioma === 'fr' ? 'Note vocale' : idioma === 'en' ? 'Voice note' : 'Nota de voz';
   if (m.imagem) return 'Foto';
   return '';
 }
 function vMensagens() {
+  if (conversaCom && !mapaMembros[conversaCom]) {
+    $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;desenhar()">← ${tr('voltar')}</button>
+      <div class="cartao vazio"><b>${idioma === 'fr' ? 'Conversation indisponible' : idioma === 'en' ? 'Conversation unavailable' : 'Conversa indisponível'}</b>${idioma === 'fr' ? 'Cette conversation n\'est pas disponible pour le moment.' : idioma === 'en' ? 'This conversation is not available right now.' : 'Esta conversa não está disponível neste momento.'}</div>`;
+    return;
+  }
   if (conversaCom) {
     const outro = membro(conversaCom);
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
@@ -1082,7 +1160,7 @@ function vMensagens() {
   const comConversa = todos.filter(m => dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id));
   const outros = novaConversa ? todos : comConversa;
   $('#app').innerHTML = `<h2>${tr('mensagens')}</h2>
-    <input id="busca-membros" placeholder="${idioma === 'fr' ? 'Rechercher un membre ou un message...' : 'Pesquisar membro ou mensagem...'}" oninput="filtrarConversas()">
+    <input id="busca-membros" placeholder="${idioma === 'fr' ? 'Rechercher un membre ou un message...' : idioma === 'en' ? 'Search member or message...' : 'Pesquisar membro ou mensagem...'}" oninput="filtrarConversas()">
     <div id="lista-conversas">` +
     (novaConversa
       ? `<button class="btn sec peq" onclick="novaConversa=false;desenhar()">← ${tr('voltar')}</button><p class="meta">Escolhe com quem queres conversar:</p>`
@@ -1091,13 +1169,13 @@ function vMensagens() {
     const conversa = dados.mensagens.filter(x => x.deId === m.id || x.paraId === m.id);
     const ultima = conversa[conversa.length - 1];
     const naoLidas = conversa.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
-    const meta = [naoLidas ? naoLidas + ' nova(s)' : '',
+    const meta = [naoLidas ? naoLidas + (idioma === 'fr' ? ' nouvelle(s)' : idioma === 'en' ? ' new' : ' nova(s)') : '',
                   ultima ? tempoRelativo(ultima.criadoEm) : ''].filter(Boolean).join(' · ');
     const busca = (m.nome + ' ' + (m.cidade || '') + ' ' + (m.igreja || '') + ' '
       + conversa.map(x => x.texto || '').join(' ')).toLowerCase();
     return `<div class="cartao conversa-item ${naoLidas ? 'nao-lido' : ''}" data-busca="${esc(busca)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="flex:1;cursor:pointer;min-width:0" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, meta)}
-      ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? 'Tu: ' : ''}${esc(resumoMensagem(ultima))}</div>` : ''}</div>
+      ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? (idioma === 'fr' ? 'Toi : ' : idioma === 'en' ? 'You: ' : 'Tu: ') : ''}${esc(resumoMensagem(ultima))}</div>` : ''}</div>
       ${naoLidas ? `<span class="sinal-novo">${naoLidas}</span>` : ''}
       ${ultima ? `<button class="btn-lixo" style="flex:none" title="Apagar conversa" aria-label="Apagar conversa" onclick="apagarConversa('${m.id}')">${ICO_LIXO}</button>` : ''}</div>`;
   }).join('') || (novaConversa
@@ -1400,7 +1478,8 @@ function origemAlerta(n) {
   if (t.startsWith('A tua conta foi aprovada')) return 'JMUT';
   const sufixos = [' disse Amém à tua publicação.',
                    ' comentou a tua publicação.',
-                   ' está a orar por ti.'];
+                   ' está a orar por ti.',
+                   ' começou a seguir-te.'];
   for (const suf of sufixos)
     if (t.endsWith(suf)) return t.slice(0, -suf.length) || 'JMUT';
   return 'JMUT';
@@ -1413,7 +1492,7 @@ function vAlertas() {
     // fica lido quando esse alerta e aberto.
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}${(() => { const mem = dados.membros.find(m => m.nome === alertaAberto); return mem ? selo(mem) : ''; })()}</h2>` +
-      (lista.map(n => `<div class="cartao ${n.lida ? '' : 'nao-lido'}" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(n.texto)}
+      (lista.map(n => `<div class="cartao ${n.lida ? '' : 'nao-lido'}" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(textoAlerta(n))}
         <div class="meta">${tempoRelativo(n.criadoEm)}${n.lida ? '' : ' · novo'}</div></div>
         <button class="btn-lixo" style="flex:none" title="Apagar alerta" aria-label="Apagar alerta" onclick="event.stopPropagation();apagarAlerta('${n.id}')">${ICO_LIXO}</button></div></div>`).join('')
         || '<p class="meta">Sem alertas desta origem.</p>');
@@ -1431,10 +1510,24 @@ function vAlertas() {
             : `<b>${esc(o)}</b><div class="meta">${grupos[o].total} alerta(s) — toca para ver</div>`}</div>${grupos[o].novas ? `<span class="sinal-novo">${grupos[o].novas}</span>` : ''}</div></div>`; }).join('')
       || '<div class="cartao vazio"><b>Sem alertas</b>Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.</div>');
 }
+function textoAlerta(n) {
+  const nome = origemAlerta(n);
+  if (idioma === 'pt') return n.texto;
+  if (n.tipo === 'seguir') return idioma === 'fr'
+    ? nome + ' a commencé à te suivre.' : nome + ' started following you.';
+  if (n.tipo === 'amem') return idioma === 'fr'
+    ? nome + ' a dit Amen à ta publication.' : nome + ' said Amen to your post.';
+  if (n.tipo === 'comentario') return idioma === 'fr'
+    ? nome + ' a commenté ta publication.' : nome + ' commented on your post.';
+  if (n.tipo === 'oracao') return idioma === 'fr'
+    ? nome + ' prie pour toi.' : nome + ' is praying for you.';
+  return traduzirTexto(n.texto);
+}
 function abrirAlerta(id, tipo, refId) {
   const n = dados.notificacoes.find(x => x.id === id);
   if (n && !n.lida) { n.lida = true; api('marcarAlertaLido', { alertaId: id }); }
   alertaAberto = null;
+  if (tipo === 'seguir' && refId) { abrirPerfil(refId); return; }
   mostrar(tipo === 'oracao' ? 'oracao' : 'mural');
   if (refId) setTimeout(() => {
     const el = document.getElementById((tipo === 'oracao' ? 'oracao-' : 'post-') + refId);
@@ -1460,28 +1553,57 @@ function abrirSecaoPerfil(s) { secaoPerfil = secaoPerfil === s ? '' : s; menuPer
 
 // Tradução completa da interface (textos dos membros ficam originais)
 const TRADUCAO = {
- fr: {"Publicar pedido":"Publier la demande","Escreve o teu pedido de oração...":"Écris ta demande de prière...","Estou a orar por ti":"Je prie pour toi","Sem eventos marcados":"Aucun événement","Quando a direção marcar cultos e encontros, aparecem aqui.":"Quand la direction programmera des cultes, ils apparaîtront ici.","Imagem do evento":"Image de l'événement","Imagem pronta":"Image prête","Acrescentar evento (direção)":"Ajouter un événement (direction)","Título (ex.: Culto de domingo)":"Titre (ex. : Culte du dimanche)","Local / tabernáculo":"Lieu / tabernacle","Descrição (opcional)":"Description (optionnel)","Sem alertas":"Aucune alerte","Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.":"Quand un frère commente, dit Amen ou prie pour toi, cela apparaît ici.","Limpar alertas lidos":"Effacer les alertes lues","← Alertas":"← Alertes","Sem alertas desta origem.":"Aucune alerte de cette origine.","nova(s)":"nouvelle(s)","alerta(s) — toca para ver":"alerte(s) — touche pour voir","Canais oficiais":"Canaux officiels","Enquetes":"Sondages","Criar enquete":"Créer un sondage","Pergunta da enquete":"Question du sondage","Opção 1":"Option 1","Opção 2":"Option 2","Opção 3 (opcional)":"Option 3 (optionnel)","Opção 4 (opcional)":"Option 4 (optionnel)","Pesquisar pregações, vídeos, meditações...":"Rechercher prédications, vidéos, méditations...","Nada encontrado":"Rien trouvé","Tenta outra palavra na pesquisa.":"Essaie un autre mot.","Pregação":"Prédication","Meditação":"Méditation","Vídeo":"Vidéo","Abrir":"Ouvrir","Acrescentar item (direção)":"Ajouter un élément (direction)","Título":"Titre","Descrição":"Description","Ligação (https://...)":"Lien (https://...)","Citações do profeta":"Citations du prophète","Alternam com o versículo do dia no Mural.":"Elles alternent avec le verset du jour sur le Mur.","Texto exato da citação...":"Texte exact de la citation...","Fonte (opcional): pregação e data":"Source (optionnel) : prédication et date","Acrescentar citação":"Ajouter une citation","Irmão Branham":"Frère Branham","Membros aprovados":"Membres approuvés","Contas pendentes":"Comptes en attente","Nenhuma conta pendente.":"Aucun compte en attente.","Contas suspensas":"Comptes suspendus","Nenhuma conta suspensa.":"Aucun compte suspendu.","Denúncias":"Signalements","Nenhuma denúncia aberta.":"Aucun signalement ouvert.","Denunciado por":"Signalé par","Apagar conteúdo":"Supprimer le contenu","Arquivar":"Archiver","Promover a administrador":"Promouvoir administrateur","Remover administrador":"Retirer l'administrateur","Suspender":"Suspendre","Reativar":"Réactiver","Excluir conta":"Supprimer le compte","Ver como utilizador normal":"Voir comme utilisateur normal","Pré-visualização: a ver como utilizador normal":"Aperçu : vue utilisateur normal","Voltar à direção":"Retour à la direction","Acesso à rede":"Accès au réseau","Esta página é só da direção principal. A preferência fica registada; a abertura efetiva é decisão da direção.":"Page réservée à la direction principale. La préférence est enregistrée ; l’ouverture effective est sa décision.","Manter fechado":"Garder fermé","Registar preferência: aberto":"Enregistrer : ouvert","Registo por e-mail com aprovação da direção. Comunidade protegida, só membros aprovados entram.":"Inscription par e-mail avec approbation. Communauté protégée, membres approuvés uniquement.","Qualquer pessoa com o link se regista e entra sem aprovação. Cresce mais depressa, exige mais moderação.":"Toute personne avec le lien entre sans approbation. Croissance rapide, plus de modération.","Nome completo":"Nom complet","Senha (mínimo 6 caracteres)":"Mot de passe (6 caractères min.)","Repete a nova senha":"Répète le nouveau mot de passe","Nova senha (mínimo 6 caracteres)":"Nouveau mot de passe (6 min.)","Recuperar a senha":"Récupérer le mot de passe","Escolhe com quem queres conversar:":"Choisis avec qui converser :","Ainda não há outros membros aprovados":"Aucun autre membre approuvé","Quando a direção aprovar novos irmãos, eles aparecem aqui.":"Quand la direction approuvera de nouveaux frères, ils apparaîtront ici.","Sem mensagens ainda":"Aucun message","Escreve a primeira mensagem e começa a conversa em edificação.":"Écris le premier message et commence la conversation en édification.","Ajusta a foto ao quadrado":"Ajuste la photo au carré","Arrasta para posicionar e usa o cursor para ampliar. O padrão da rede é 1:1.":"Glisse pour positionner et zoome avec le curseur. Format 1:1.","Usar foto":"Utiliser la photo","Cancelar":"Annuler","Deixa o teu pedido acima e os irmãos intercedem contigo.":"Laisse ta demande ci-dessus et les frères intercèdent avec toi.","Ainda não há pedidos de oração":"Aucune demande de prière","Ainda não há publicações":"Aucune publication","Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.":"Sois le premier à partager une parole, un témoignage ou une photo.","Sem publicações":"Aucune publication","Este irmão ainda não publicou no mural.":"Ce frère n'a encore rien publié.","Publicações":"Publications","selo verificado":"badge vérifié","selo premium":"badge premium","Publicação oficial da direção":"Publication officielle de la direction","Notificações ativadas":"Notifications activées","Notificações bloqueadas nas definições":"Notifications bloquées dans les réglages","Janeiro":"Janvier","Fevereiro":"Février","Março":"Mars","Abril":"Avril","Maio":"Mai","Junho":"Juin","Julho":"Juillet","Agosto":"Août","Setembro":"Septembre","Outubro":"Octobre","Novembro":"Novembre","Dezembro":"Décembre","Dia":"Jour","Mês":"Mois","Ano":"Année","Bio":"Bio","Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.":"Converse en privé avec les membres. La corbeille de chaque message le supprime : pour les tiens, « pour moi » ou « pour tous » ; pour les reçus, « pour moi ». Dans la liste, elle supprime la conversation de ton compte. Tu peux aussi supprimer tes publications, photos, commentaires et demandes de prière ; la direction peut retirer tout contenu inadéquat.","Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.":"Les alertes de commentaires, Amens et prières sont regroupées par personne. Toucher une alerte mène au point exact et la marque lue. Les nouveaux messages apparaissent sur le badge Messages.","Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.":"Toucher la photo l’ouvre en plein écran ; toucher le nom ouvre le profil. Badge violet : vérifié. Badge doré : premium.","Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.":"Dans Installer, les étapes pour mettre l’icône sur l’écran d’accueil.","Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.":"Dans Profil → ☰ → Paramètres, active les notifications pour les messages et alertes, même app fermée. Sur iPhone, installe d’abord l’app.","Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.":"Dans Direction, approuve ou refuse les comptes, promeus des administrateurs et active les badges. Un administrateur peut supprimer tout commentaire inadéquat.","Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.":"Dans Accès, la préférence fermé/ouvert du réseau est enregistrée.","Direção (só para administradores)":"Direction (administrateurs uniquement)","Acesso à rede":"Accès au réseau","Acrescentar":"Ajouter","Acrescentar citação":"Ajouter une citation","Acrescentar evento":"Ajouter un événement","Ainda não há pedidos de oração":"Aucune demande de prière","Ainda não há publicações":"Aucune publication","Ajusta a foto ao quadrado":"Ajuste la photo au carré","Amém":"Amen","Apagar conteúdo":"Supprimer le contenu","Bem-vindo à Rede Social Cristã JMUT":"Bienvenue au Réseau Social Chrétien JMUT","CITAÇÃO DO PROFETA":"CITATION DU PROPHÈTE","Contas suspensas":"Comptes suspendus","Criar conta":"Créer un compte","Criar enquete":"Créer un sondage","Deus te abençoe. Bem-vindo!":"Que Dieu te bénisse. Bienvenue !","Enviar link":"Envoyer le lien","Enviar mensagem":"Envoyer un message","Esqueci a minha senha":"Mot de passe oublié","Guardar nova senha":"Enregistrer le mot de passe","Instalar no telefone":"Installer sur le téléphone","Já tenho conta":"J'ai déjà un compte","Limpar alertas lidos":"Effacer les alertes lues","Membros aprovados":"Membres approuvés","Nada encontrado":"Rien trouvé","Nenhuma conta pendente.":"Aucun compte en attente.","Nenhuma conta suspensa.":"Aucun compte suspendu.","Palavra e Oração":"Parole et Prière","Perfil e selos":"Profil et badges","Regras de comunhão":"Règles de communion","Contactos":"Contacts","Publicações":"Publications","Sem mensagens ainda":"Aucun message","Versículo do dia":"Verset du jour","VERSÍCULO DO DIA":"VERSET DU JOUR","Entrar":"Entrer","E-mail":"E-mail","Senha":"Mot de passe","Cancelar":"Annuler","Usar foto":"Utiliser la photo","Fechar":"Fermer","Pesquisar":"Rechercher","Título":"Titre","Local":"Lieu","Descrição":"Description","Guardar":"Enregistrer","Apagar":"Supprimer","Suspender":"Suspendre","Reativar":"Réactiver","Aprovar":"Approuver","Recusar":"Refuser","Fixar":"Épingler","Desfixar":"Désépingler","Arquivar":"Archiver","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"Un espace de communion des Jeunes du Message du Temps de la Fin : partage la Parole, prie pour les frères et converse en édification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Publie des textes et des photos, commente et dis Amen. La publication reste visible 24 h ; les demandes de prière 7 jours. En haut, le verset du jour. Tire vers le bas pour actualiser.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"Dans la Parole : prédications, vidéos et méditations. Dans la Prière, laisse ta demande et intercède pour les frères.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Publie avec respect et édification. Le contenu offensant peut être retiré par la direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions : parle à la direction via Messages, ou suis JMUT News sur Facebook et Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Supprime définitivement le compte, publications, commentaires, messages et prières. Irréversible.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"Activé : l’expéditeur voit ✓✓ quand tu lis. Désactivé : tu lis sans qu’il le sache — et tu ne vois pas non plus les coches.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Les autres voient seulement le jour et le mois de ton anniversaire, jamais l’année.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Installe le Réseau Social Chrétien JMUT sur ton téléphone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android : un clic installe. iPhone : Partager → « Sur l’écran d’accueil ».","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Reçois une alerte pour chaque message ou notification. Sur iPhone, avec l’app installée.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"Le compte attend l’approbation de la direction. Confirmation par e-mail.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Écris ton e-mail et nous t’enverrons un lien pour un nouveau mot de passe.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Crée ton nouveau mot de passe pour entrer.",'Editar perfil':'Modifier le profil','Privacidade':'Confidentialité','Segurança':'Sécurité','Definições':'Paramètres','Mudar foto':'Changer la photo','Nome':'Nom','Cidade':'Ville','País':'Pays','Igreja / tabernáculo':'Église / tabernacle','Guardar perfil':'Enregistrer','Guardar privacidade':'Enregistrer','Mostrar estado online':'Afficher le statut en ligne','Mostrar o meu último visto':'Afficher ma dernière visite','Exibir a minha idade no perfil':'Afficher mon âge','Confirmação de leitura (sinal de visto)':'Confirmation de lecture','Política de Privacidade':'Politique de confidentialité','Mudar senha':'Changer le mot de passe','Senha atual':'Mot de passe actuel','Nova senha':'Nouveau mot de passe','Excluir a minha conta':'Supprimer mon compte','Confirma com a tua senha':'Confirme avec ton mot de passe','Notificações':'Notifications','Ativar notificações':'Activer les notifications','Sair da conta':'Se déconnecter','Voltar':'Retour','Ajuda':'Aide','Instalar a app':'Installer l’application','Eventos':'Événements','Alertas':'Alertes','Nova conversa':'Nouvelle conversation','Responder':'Répondre','Apagar publicação':'Supprimer','Denunciar':'Signaler','Publicar':'Publier','Enviar':'Envoyer','online':'en ligne','anos':'ans','Data de aniversário (dia · mês · ano)':'Date d’anniversaire (jour · mois · année)'},
- en: {"Publicar pedido":"Post request","Escreve o teu pedido de oração...":"Write your prayer request...","Estou a orar por ti":"I am praying for you","Sem eventos marcados":"No events scheduled","Quando a direção marcar cultos e encontros, aparecem aqui.":"When the direction schedules services, they will appear here.","Imagem do evento":"Event image","Imagem pronta":"Image ready","Acrescentar evento (direção)":"Add event (direction)","Título (ex.: Culto de domingo)":"Title (e.g. Sunday service)","Local / tabernáculo":"Place / tabernacle","Descrição (opcional)":"Description (optional)","Sem alertas":"No alerts","Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.":"When a brother comments, says Amen or prays for you, it appears here.","Limpar alertas lidos":"Clear read alerts","← Alertas":"← Alerts","Sem alertas desta origem.":"No alerts from this source.","nova(s)":"new","alerta(s) — toca para ver":"alert(s) — tap to view","Canais oficiais":"Official channels","Enquetes":"Polls","Criar enquete":"Create poll","Pergunta da enquete":"Poll question","Opção 1":"Option 1","Opção 2":"Option 2","Opção 3 (opcional)":"Option 3 (optional)","Opção 4 (opcional)":"Option 4 (optional)","Pesquisar pregações, vídeos, meditações...":"Search sermons, videos, meditations...","Nada encontrado":"Nothing found","Tenta outra palavra na pesquisa.":"Try another search word.","Pregação":"Sermon","Meditação":"Meditation","Vídeo":"Video","Abrir":"Open","Acrescentar item (direção)":"Add item (direction)","Título":"Title","Descrição":"Description","Ligação (https://...)":"Link (https://...)","Citações do profeta":"Quotes of the prophet","Alternam com o versículo do dia no Mural.":"They alternate with the verse of the day on the Wall.","Texto exato da citação...":"Exact quote text...","Fonte (opcional): pregação e data":"Source (optional): sermon and date","Acrescentar citação":"Add quote","Irmão Branham":"Brother Branham","Membros aprovados":"Approved members","Contas pendentes":"Pending accounts","Nenhuma conta pendente.":"No pending accounts.","Contas suspensas":"Suspended accounts","Nenhuma conta suspensa.":"No suspended accounts.","Denúncias":"Reports","Nenhuma denúncia aberta.":"No open reports.","Denunciado por":"Reported by","Apagar conteúdo":"Delete content","Arquivar":"Archive","Promover a administrador":"Promote to admin","Remover administrador":"Remove admin","Suspender":"Suspend","Reativar":"Reactivate","Excluir conta":"Delete account","Ver como utilizador normal":"View as normal user","Pré-visualização: a ver como utilizador normal":"Preview: viewing as normal user","Voltar à direção":"Back to direction","Acesso à rede":"Network access","Esta página é só da direção principal. A preferência fica registada; a abertura efetiva é decisão da direção.":"Main direction only. The preference is recorded; actually opening is their decision.","Manter fechado":"Keep closed","Registar preferência: aberto":"Save preference: open","Registo por e-mail com aprovação da direção. Comunidade protegida, só membros aprovados entram.":"Email registration with direction approval. Protected community, approved members only.","Qualquer pessoa com o link se regista e entra sem aprovação. Cresce mais depressa, exige mais moderação.":"Anyone with the link joins without approval. Faster growth, more moderation.","Nome completo":"Full name","Senha (mínimo 6 caracteres)":"Password (min. 6 characters)","Repete a nova senha":"Repeat the new password","Nova senha (mínimo 6 caracteres)":"New password (min. 6)","Recuperar a senha":"Recover password","Escolhe com quem queres conversar:":"Choose who to talk to:","Ainda não há outros membros aprovados":"No other approved members yet","Quando a direção aprovar novos irmãos, eles aparecem aqui.":"When the direction approves new brothers, they will appear here.","Sem mensagens ainda":"No messages yet","Escreve a primeira mensagem e começa a conversa em edificação.":"Write the first message and start the conversation in edification.","Ajusta a foto ao quadrado":"Adjust the photo to square","Arrasta para posicionar e usa o cursor para ampliar. O padrão da rede é 1:1.":"Drag to position and use the slider to zoom. Standard is 1:1.","Usar foto":"Use photo","Cancelar":"Cancel","Deixa o teu pedido acima e os irmãos intercedem contigo.":"Leave your request above and the brothers intercede with you.","Ainda não há pedidos de oração":"No prayer requests yet","Ainda não há publicações":"No posts yet","Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.":"Be the first to share a word, testimony or photo with the brothers.","Sem publicações":"No posts","Este irmão ainda não publicou no mural.":"This brother has not posted yet.","Publicações":"Posts","selo verificado":"verified badge","selo premium":"premium badge","Publicação oficial da direção":"Official direction post","Notificações ativadas":"Notifications enabled","Notificações bloqueadas nas definições":"Notifications blocked in settings","Janeiro":"January","Fevereiro":"February","Março":"March","Abril":"April","Maio":"May","Junho":"June","Julho":"July","Agosto":"August","Setembro":"September","Outubro":"October","Novembro":"November","Dezembro":"December","Dia":"Day","Mês":"Month","Ano":"Year","Bio":"Bio","Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.":"Talk privately with members. The trash on each message deletes it: yours can be “only for me” or “for everyone”; received ones “only for me”. In the list it deletes the conversation from your account. You can also delete your posts, photos, comments and prayer requests; the direction may remove inadequate content.","Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.":"Comment, Amen and prayer alerts are grouped by person. Tapping one takes you to the exact point and marks only it read. New messages show on the Messages badge.","Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.":"Tapping the photo opens it full size; tapping the name opens the profile. Purple badge: verified. Gold badge: premium.","Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.":"In Install, the steps to put the network icon on your home screen.","Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.":"In Profile → ☰ → Settings, enable notifications for new messages and alerts, even with the app closed. On iPhone, install the app first.","Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.":"In Direction, approve or decline accounts, promote admins and activate badges. Admins can delete any inadequate comment.","Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.":"In Access, the closed/open preference is recorded.","Direção (só para administradores)":"Direction (admins only)","Acesso à rede":"Network access","Acrescentar":"Add","Acrescentar citação":"Add quote","Acrescentar evento":"Add event","Ainda não há pedidos de oração":"No prayer requests yet","Ainda não há publicações":"No posts yet","Ajusta a foto ao quadrado":"Adjust the photo to square","Amém":"Amen","Apagar conteúdo":"Delete content","Bem-vindo à Rede Social Cristã JMUT":"Welcome to the JMUT Christian Social Network","CITAÇÃO DO PROFETA":"QUOTE OF THE PROPHET","Contas suspensas":"Suspended accounts","Criar conta":"Create account","Criar enquete":"Create poll","Deus te abençoe. Bem-vindo!":"God bless you. Welcome!","Enviar link":"Send link","Enviar mensagem":"Send message","Esqueci a minha senha":"Forgot my password","Guardar nova senha":"Save new password","Instalar no telefone":"Install on phone","Já tenho conta":"I already have an account","Limpar alertas lidos":"Clear read alerts","Membros aprovados":"Approved members","Nada encontrado":"Nothing found","Nenhuma conta pendente.":"No pending accounts.","Nenhuma conta suspensa.":"No suspended accounts.","Palavra e Oração":"Word and Prayer","Perfil e selos":"Profile and badges","Regras de comunhão":"Fellowship rules","Contactos":"Contacts","Publicações":"Posts","Sem mensagens ainda":"No messages yet","Versículo do dia":"Verse of the day","VERSÍCULO DO DIA":"VERSE OF THE DAY","Entrar":"Log in","E-mail":"Email","Senha":"Password","Cancelar":"Cancel","Usar foto":"Use photo","Fechar":"Close","Pesquisar":"Search","Título":"Title","Local":"Place","Descrição":"Description","Guardar":"Save","Apagar":"Delete","Suspender":"Suspend","Reativar":"Reactivate","Aprovar":"Approve","Recusar":"Decline","Fixar":"Pin","Desfixar":"Unpin","Arquivar":"Archive","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"A fellowship space for the Youth of the End-Time Message: share the Word, pray for the brothers and talk in edification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Post texts and photos, comment and say Amen. Posts stay visible 24 h; prayer requests 7 days. At the top, the verse of the day. Pull down to refresh.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"In the Word: sermons, videos and meditations. In Prayer, leave your request and intercede for the brothers.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Post with respect and edification. Offensive content may be removed by the direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions: talk to the direction via Messages, or follow JMUT News on Facebook and Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Permanently deletes the account, posts, comments, messages and prayers. No way back.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"On: senders see ✓✓ when you read. Off: you read without them knowing — and you also stop seeing ticks.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Others see only your birthday day and month, never the year.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Install the JMUT Christian Social Network on your phone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android: one tap installs. iPhone: Share → “Add to Home Screen”.","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Get notified for new messages and alerts. On iPhone, with the app installed.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"The account awaits direction approval. Email confirmation will follow.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Enter your email and we will send a link to create a new password.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Create your new password to log in.",'Editar perfil':'Edit profile','Privacidade':'Privacy','Segurança':'Security','Definições':'Settings','Mudar foto':'Change photo','Nome':'Name','Cidade':'City','País':'Country','Igreja / tabernáculo':'Church / tabernacle','Guardar perfil':'Save profile','Guardar privacidade':'Save privacy','Mostrar estado online':'Show online status','Mostrar o meu último visto':'Show my last seen','Exibir a minha idade no perfil':'Show my age on profile','Confirmação de leitura (sinal de visto)':'Read receipts (seen ticks)','Política de Privacidade':'Privacy Policy','Mudar senha':'Change password','Senha atual':'Current password','Nova senha':'New password','Excluir a minha conta':'Delete my account','Confirma com a tua senha':'Confirm with your password','Notificações':'Notifications','Ativar notificações':'Enable notifications','Sair da conta':'Log out','Voltar':'Back','Ajuda':'Help','Instalar a app':'Install the app','Eventos':'Events','Alertas':'Alerts','Nova conversa':'New conversation','Responder':'Reply','Apagar publicação':'Delete post','Denunciar':'Report','Publicar':'Post','Enviar':'Send','online':'online','anos':'years old','Data de aniversário (dia · mês · ano)':'Birthday (day · month · year)'}
+ fr: {"Acesso":"Accès","Direção":"Direction","Mensagens":"Messages","Mural":"Mur","Palavra":"Parole","Oração":"Prière","Perfil":"Profil","Alertas":"Alertes","A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.":"La conversation quitte ton compte. L'autre personne continue de voir ses messages.","A enquete e os votos serão removidos.":"Le sondage et les votes seront supprimés.","A foto sai da publicação para todos. O texto fica.":"La photo disparaît de la publication pour tous. Le texte reste.","A remover…":"Suppression…","A guardar…":"Enregistrement…","A entrar…":"Connexion…","A criar conta…":"Création du compte…","A enviar…":"Envoi…","A publicar…":"Publication…","A ativar…":"Activation…","A criar…":"Création…","A tratar…":"Traitement…","A aprovar…":"Approbation…","A recusar…":"Refus…","A excluir…":"Suppression…","A reativar…":"Réactivation…","A enviar foto…":"Envoi de la photo…","A tua conta foi excluída. Que Deus te abençoe.":"Ton compte a été supprimé. Que Dieu te bénisse.","Apagar alerta":"Supprimer l'alerte","Apagar comentário":"Supprimer le commentaire","Apagar conteúdo denunciado":"Supprimer le contenu signalé","Apagar conversa":"Supprimer la conversation","Apagar enquete":"Supprimer le sondage","Apagar foto":"Supprimer la photo","Apagar foto da publicação":"Supprimer la photo de la publication","Apagar mensagem":"Supprimer le message","Apagar pedido":"Supprimer la demande","Apagar pedido de oração":"Supprimer la demande de prière","Apagar publicação":"Supprimer la publication","Apagar só para mim":"Supprimer pour moi uniquement","Atualizar":"Actualiser","Cancelar gravação":"Annuler l'enregistrement","Deixas de receber avisos de mensagens e alertas neste aparelho. Podes ativar outra vez quando quiseres.":"Tu ne recevras plus d'alertes de messages sur cet appareil. Tu peux réactiver quand tu veux.","Desativar notificações":"Désactiver les notifications","E-mail oficial":"E-mail officiel","Entendido":"Compris","Escreve a citação.":"Écris la citation.","Escreve a pergunta e pelo menos 2 opções.":"Écris la question et au moins 2 options.","Escreve a publicação ou adiciona uma foto.":"Écris la publication ou ajoute une photo.","Escreve a tua senha para confirmar.":"Écris ton mot de passe pour confirmer.","Escreve o título e a data/hora.":"Écris le titre et la date/heure.","Este aparelho ou navegador não suporta notificações. No iPhone, instala primeiro a app no ecrã principal.":"Cet appareil ou navigateur ne prend pas en charge les notifications. Sur iPhone, installe d'abord l'app sur l'écran d'accueil.","Este aparelho/navegador não suporta gravar nota de voz.":"Cet appareil/navigateur ne permet pas d'enregistrer de note vocale.","Excluir definitivamente":"Supprimer définitivement","Fechar":"Fermer","Foto da publicação":"Photo de la publication","Foto escolhida":"Photo choisie","Foto em tamanho total":"Photo en plein écran","Início — Mural":"Accueil — Mur","Instalar a app no telemóvel":"Installer l'app sur le téléphone","Limpar alertas":"Effacer les alertes","Limpar":"Effacer","Limpar todos os alertas já lidos?":"Effacer toutes les alertes déjà lues ?","Menu":"Menu","Nota de voz":"Note vocale","Nota de voz demasiado longa. Grava uma mais curta (máx. 60s).":"Note vocale trop longue. Enregistre plus court (max. 60 s).","Notificações desativadas neste aparelho.":"Notifications désactivées sur cet appareil.","Não consegui ler essa foto. Tenta outra.":"Impossible de lire cette photo. Essaie-en une autre.","Não foi possível apagar a foto.":"Impossible de supprimer la photo.","Não foi possível apagar.":"Impossible de supprimer.","Não foi possível guardar a foto.":"Impossible d'enregistrer la photo.","O conteúdo será removido para todos e a denúncia arquivada.":"Le contenu sera supprimé pour tous et le signalement archivé.","O evento sai do calendário para todos.":"L'événement disparaît du calendrier pour tous.","O site oficial da JMUT News está em desenvolvimento. Brevemente.":"Le site officiel de JMUT News est en développement. Bientôt.","Ouvir nota de voz":"Écouter la note vocale","Permissão não concedida. Podes ativá-la nas definições do navegador ou da aplicação.":"Permission non accordée. Tu peux l'activer dans les paramètres du navigateur ou de l'application.","Remover":"Retirer","Remover da Palavra":"Retirer de la Parole","Remover esta citação da lista?":"Retirer cette citation de la liste ?","Remover evento":"Retirer l'événement","Remover foto":"Retirer la photo","Sem permissão para o microfone. Ativa nas definições do navegador.":"Pas d'autorisation pour le micro. Active-la dans les paramètres du navigateur.","Site JMUT News — brevemente":"Site JMUT News — bientôt","Suspender conta":"Suspendre le compte","7 dias":"7 jours","30 dias":"30 jours","Tempo indeterminado":"Durée indéterminée","Tens a certeza? A conta e todo o teu conteúdo serão apagados definitivamente. Não há volta atrás.":"Es-tu sûr ? Le compte et tout ton contenu seront définitivement effacés. Irréversible.","Tens a certeza? A publicação, os comentários e os Améns serão removidos.":"Es-tu sûr ? La publication, les commentaires et les Amens seront supprimés.","Tens a certeza? O comentário será removido.":"Es-tu sûr ? Le commentaire sera supprimé.","Tens a certeza? O item sai da aba Palavra para todos.":"Es-tu sûr ? L'élément disparaît de l'onglet Parole pour tous.","Tens a certeza? O pedido será removido.":"Es-tu sûr ? La demande sera supprimée.","← Voltar":"← Retour","Voltar":"Retour","Foto":"Photo","A entrar… pode demorar alguns segundos na primeira vez.":"Connexion… cela peut prendre quelques secondes la première fois.","A criar a conta… pode demorar alguns segundos.":"Création du compte… cela peut prendre quelques secondes.","Se existir uma conta com esse e-mail, enviámos o link de recuperação (válido por 1 hora).":"Si un compte existe avec cet e-mail, nous avons envoyé le lien de récupération (valide 1 heure).","As senhas não coincidem. Tenta outra vez.":"Les mots de passe ne correspondent pas. Réessaie.","Senha alterada. Já podes entrar com a nova senha.":"Mot de passe modifié. Tu peux entrer avec le nouveau.","Senha alterada.":"Mot de passe modifié.","No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu do navegador → Instalar aplicação.":"Sur iPhone : Partager → Sur l'écran d'accueil. Sur Android/Chrome : menu du navigateur → Installer l'application.","Ativar selo verificado":"Activer le badge vérifié","Desativar selo verificado":"Désactiver le badge vérifié","Ativar selo premium":"Activer le badge premium","Desativar selo premium":"Désactiver le badge premium","Conta verificada":"Compte vérifié","Conta premium":"Compte premium","Denúncia enviada à direção. Obrigado.":"Signalement envoyé à la direction. Merci.","Pedido inválido.":"Demande invalide.","Preenche nome, e-mail e senha (mínimo 6 caracteres).":"Remplis nom, e-mail et mot de passe (6 caractères min.).","E-mail já registado.":"E-mail déjà enregistré.","Conta da direção criada. Já podes entrar.":"Compte de la direction créé. Tu peux entrer.","Registo recebido. Aguarda aprovação da direção.":"Inscription reçue. Attends l'approbation de la direction.","E-mail ou senha incorretos.":"E-mail ou mot de passe incorrect.","Conta ainda pendente de aprovação da direção.":"Compte en attente d'approbation de la direction.","Conta não aprovada.":"Compte non approuvé.","Senha com mínimo de 6 caracteres.":"Mot de passe de 6 caractères minimum.","Link inválido ou expirado. Pede um novo.":"Lien invalide ou expiré. Demande-en un nouveau.","Sessão expirada. Entra novamente.":"Session expirée. Reconnecte-toi.","Imagem demasiado grande. Tenta outra imagem.":"Image trop grande. Essaie une autre image.","Imagem demasiado grande.":"Image trop grande.","Publicação não encontrada.":"Publication introuvable.","Sem permissão para apagar esta publicação.":"Pas d'autorisation pour supprimer cette publication.","Sem permissão para apagar esta foto.":"Pas d'autorisation pour supprimer cette photo.","Escreve o comentário.":"Écris le commentaire.","Comentário não encontrado.":"Commentaire introuvable.","Sem permissão para apagar este comentário.":"Pas d'autorisation pour supprimer ce commentaire.","Membro não encontrado.":"Membre introuvable.","Não é possível enviar mensagem a este membro.":"Impossible d'envoyer un message à ce membre.","Nota de voz demasiado longa. Grava uma mais curta.":"Note vocale trop longue. Enregistre plus court.","Escreve a mensagem.":"Écris le message.","Mensagem não encontrada.":"Message introuvable.","Só podes apagar para todos as tuas mensagens.":"Tu ne peux supprimer pour tous que tes propres messages.","Sem permissão para apagar esta mensagem.":"Pas d'autorisation pour supprimer ce message.","Só a direção acrescenta itens à Palavra.":"Seule la direction ajoute des éléments à la Parole.","Título e ligação são obrigatórios.":"Titre et lien obligatoires.","Só a direção remove itens da Palavra.":"Seule la direction retire des éléments de la Parole.","Só a direção acrescenta citações.":"Seule la direction ajoute des citations.","Só a direção remove citações.":"Seule la direction retire des citations.","Escreve o pedido de oração.":"Écris la demande de prière.","Pedido não encontrado.":"Demande introuvable.","Sem permissão para apagar este pedido.":"Pas d'autorisation pour supprimer cette demande.","Foto demasiado grande. Tenta outra foto.":"Photo trop grande. Essaie une autre photo.","Senha atual incorreta.":"Mot de passe actuel incorrect.","Nova senha com mínimo de 6 caracteres.":"Nouveau mot de passe de 6 caractères minimum.","Só a direção aprova contas.":"Seule la direction approuve les comptes.","Conta não encontrada.":"Compte introuvable.","A direção principal não pode ser recusada.":"La direction principale ne peut pas être refusée.","Só a direção principal promove administradores.":"Seule la direction principale promeut des administrateurs.","A direção principal não pode ser removida.":"La direction principale ne peut pas être retirée.","Só a direção gere selos.":"Seule la direction gère les badges.","A conta da direção principal não pode ser excluída.":"Le compte de la direction principale ne peut pas être supprimé.","Senha incorreta.":"Mot de passe incorrect.","Só a direção gere contas.":"Seule la direction gère les comptes.","A direção principal não pode ser suspensa nem excluída.":"La direction principale ne peut être ni suspendue ni supprimée.","Não podes suspender nem excluir a tua própria conta aqui.":"Tu ne peux pas suspendre ni supprimer ton propre compte ici.","Só a direção principal define o acesso.":"Seule la direction principale définit l'accès.","Subscrição inválida.":"Abonnement invalide.","Só a direção fixa publicações.":"Seule la direction épingle des publications.","Só a direção cria enquetes.":"Seule la direction crée des sondages.","Enquete precisa de pergunta e 2 a 4 opções.":"Le sondage exige une question et 2 à 4 options.","Enquete precisa de pelo menos 2 opções escritas.":"Le sondage exige au moins 2 options écrites.","Opção não encontrada.":"Option introuvable.","Só a direção apaga enquetes.":"Seule la direction supprime des sondages.","Só a direção acrescenta eventos.":"Seule la direction ajoute des événements.","Evento precisa de título e data/hora.":"L'événement exige titre et date/heure.","Só a direção remove eventos.":"Seule la direction retire des événements.","Denúncia inválida.":"Signalement invalide.","Conteúdo não encontrado.":"Contenu introuvable.","Só a direção trata denúncias.":"Seule la direction traite les signalements.","A direção principal não pode ser bloqueada.":"La direction principale ne peut pas être bloquée.","Erro no servidor. Tenta novamente.":"Erreur du serveur. Réessaie.","Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.":"Connexion lente ou serveur sans réponse. Attends quelques secondes et réessaie.","A tua conta foi aprovada. Bem-vindo(a) à Rede Social Cristã JMUT.":"Ton compte a été approuvé. Bienvenue au Réseau Social Chrétien JMUT.","A tua conta foi reativada pela direção. Bem-vindo(a) de volta.":"Ton compte a été réactivé par la direction. Bon retour.","Seguir e bloquear":"Suivre et bloquer","No perfil de um irmão podes segui-lo e ver quem o segue e quem ele segue. No Mural, os filtros Tudo, Quem sigo e Minha cidade organizam as publicações, e ao publicar escolhes Todos os membros ou Só seguidores. No menu do perfil podes bloquear um membro: deixam de ver o conteúdo e o perfil um do outro e as mensagens ficam ocultas. Desbloqueia em Privacidade, em Membros bloqueados.":"Sur le profil d'un frère, tu peux le suivre et voir ses abonnés et ceux qu'il suit. Sur le Mur, les filtres Tout, Ceux que je suis et Ma ville organisent les publications, et en publiant tu choisis Tous les membres ou Abonnés uniquement. Dans le menu du profil, tu peux bloquer un membre : vous ne verrez plus le contenu ni le profil l'un de l'autre et les messages seront masqués. Débloque dans Confidentialité, Membres bloqués.","Seguir":"Suivre","A seguir":"Suivi","Seguidores":"Abonnés","Tudo":"Tout","Quem sigo":"Ceux que je suis","Minha cidade":"Ma ville","Todos os membros":"Tous les membres","Só seguidores":"Abonnés uniquement","Bloquear":"Bloquer","Desbloquear":"Débloquer","Membros bloqueados":"Membres bloqués","Enviar mensagem":"Envoyer un message","Mais opções":"Plus d'options","Publicar pedido":"Publier la demande","Escreve o teu pedido de oração...":"Écris ta demande de prière...","Estou a orar por ti":"Je prie pour toi","Sem eventos marcados":"Aucun événement","Quando a direção marcar cultos e encontros, aparecem aqui.":"Quand la direction programmera des cultes, ils apparaîtront ici.","Imagem do evento":"Image de l'événement","Imagem pronta":"Image prête","Acrescentar evento (direção)":"Ajouter un événement (direction)","Título (ex.: Culto de domingo)":"Titre (ex. : Culte du dimanche)","Local / tabernáculo":"Lieu / tabernacle","Descrição (opcional)":"Description (optionnel)","Sem alertas":"Aucune alerte","Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.":"Quand un frère commente, dit Amen ou prie pour toi, cela apparaît ici.","Limpar alertas lidos":"Effacer les alertes lues","← Alertas":"← Alertes","Sem alertas desta origem.":"Aucune alerte de cette origine.","nova(s)":"nouvelle(s)","alerta(s) — toca para ver":"alerte(s) — touche pour voir","Canais oficiais":"Canaux officiels","Enquetes":"Sondages","Criar enquete":"Créer un sondage","Pergunta da enquete":"Question du sondage","Opção 1":"Option 1","Opção 2":"Option 2","Opção 3 (opcional)":"Option 3 (optionnel)","Opção 4 (opcional)":"Option 4 (optionnel)","Pesquisar pregações, vídeos, meditações...":"Rechercher prédications, vidéos, méditations...","Nada encontrado":"Rien trouvé","Tenta outra palavra na pesquisa.":"Essaie un autre mot.","Pregação":"Prédication","Meditação":"Méditation","Vídeo":"Vidéo","Abrir":"Ouvrir","Acrescentar item (direção)":"Ajouter un élément (direction)","Título":"Titre","Descrição":"Description","Ligação (https://...)":"Lien (https://...)","Citações do profeta":"Citations du prophète","Alternam com o versículo do dia no Mural.":"Elles alternent avec le verset du jour sur le Mur.","Texto exato da citação...":"Texte exact de la citation...","Fonte (opcional): pregação e data":"Source (optionnel) : prédication et date","Acrescentar citação":"Ajouter une citation","Irmão Branham":"Frère Branham","Membros aprovados":"Membres approuvés","Contas pendentes":"Comptes en attente","Nenhuma conta pendente.":"Aucun compte en attente.","Contas suspensas":"Comptes suspendus","Nenhuma conta suspensa.":"Aucun compte suspendu.","Denúncias":"Signalements","Nenhuma denúncia aberta.":"Aucun signalement ouvert.","Denunciado por":"Signalé par","Apagar conteúdo":"Supprimer le contenu","Arquivar":"Archiver","Promover a administrador":"Promouvoir administrateur","Remover administrador":"Retirer l'administrateur","Suspender":"Suspendre","Reativar":"Réactiver","Excluir conta":"Supprimer le compte","Ver como utilizador normal":"Voir comme utilisateur normal","Pré-visualização: a ver como utilizador normal":"Aperçu : vue utilisateur normal","Voltar à direção":"Retour à la direction","Acesso à rede":"Accès au réseau","Esta página é só da direção principal. A preferência fica registada; a abertura efetiva é decisão da direção.":"Page réservée à la direction principale. La préférence est enregistrée ; l’ouverture effective est sa décision.","Manter fechado":"Garder fermé","Registar preferência: aberto":"Enregistrer : ouvert","Registo por e-mail com aprovação da direção. Comunidade protegida, só membros aprovados entram.":"Inscription par e-mail avec approbation. Communauté protégée, membres approuvés uniquement.","Qualquer pessoa com o link se regista e entra sem aprovação. Cresce mais depressa, exige mais moderação.":"Toute personne avec le lien entre sans approbation. Croissance rapide, plus de modération.","Nome completo":"Nom complet","Senha (mínimo 6 caracteres)":"Mot de passe (6 caractères min.)","Repete a nova senha":"Répète le nouveau mot de passe","Nova senha (mínimo 6 caracteres)":"Nouveau mot de passe (6 min.)","Recuperar a senha":"Récupérer le mot de passe","Escolhe com quem queres conversar:":"Choisis avec qui converser :","Ainda não há outros membros aprovados":"Aucun autre membre approuvé","Quando a direção aprovar novos irmãos, eles aparecem aqui.":"Quand la direction approuvera de nouveaux frères, ils apparaîtront ici.","Sem mensagens ainda":"Aucun message","Escreve a primeira mensagem e começa a conversa em edificação.":"Écris le premier message et commence la conversation en édification.","Ajusta a foto ao quadrado":"Ajuste la photo au carré","Arrasta para posicionar e usa o cursor para ampliar. O padrão da rede é 1:1.":"Glisse pour positionner et zoome avec le curseur. Format 1:1.","Usar foto":"Utiliser la photo","Cancelar":"Annuler","Deixa o teu pedido acima e os irmãos intercedem contigo.":"Laisse ta demande ci-dessus et les frères intercèdent avec toi.","Ainda não há pedidos de oração":"Aucune demande de prière","Ainda não há publicações":"Aucune publication","Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.":"Sois le premier à partager une parole, un témoignage ou une photo.","Sem publicações":"Aucune publication","Este irmão ainda não publicou no mural.":"Ce frère n'a encore rien publié.","Publicações":"Publications","selo verificado":"badge vérifié","selo premium":"badge premium","Publicação oficial da direção":"Publication officielle de la direction","Notificações ativadas":"Notifications activées","Notificações bloqueadas nas definições":"Notifications bloquées dans les réglages","Janeiro":"Janvier","Fevereiro":"Février","Março":"Mars","Abril":"Avril","Maio":"Mai","Junho":"Juin","Julho":"Juillet","Agosto":"Août","Setembro":"Septembre","Outubro":"Octobre","Novembro":"Novembre","Dezembro":"Décembre","Dia":"Jour","Mês":"Mois","Ano":"Année","Bio":"Bio","Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.":"Converse en privé avec les membres. La corbeille de chaque message le supprime : pour les tiens, « pour moi » ou « pour tous » ; pour les reçus, « pour moi ». Dans la liste, elle supprime la conversation de ton compte. Tu peux aussi supprimer tes publications, photos, commentaires et demandes de prière ; la direction peut retirer tout contenu inadéquat.","Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.":"Les alertes de commentaires, Amens et prières sont regroupées par personne. Toucher une alerte mène au point exact et la marque lue. Les nouveaux messages apparaissent sur le badge Messages.","Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.":"Toucher la photo l’ouvre en plein écran ; toucher le nom ouvre le profil. Badge violet : vérifié. Badge doré : premium.","Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.":"Dans Installer, les étapes pour mettre l’icône sur l’écran d’accueil.","Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.":"Dans Profil → ☰ → Paramètres, active les notifications pour les messages et alertes, même app fermée. Sur iPhone, installe d’abord l’app.","Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.":"Dans Direction, approuve ou refuse les comptes, promeus des administrateurs et active les badges. Un administrateur peut supprimer tout commentaire inadéquat.","Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.":"Dans Accès, la préférence fermé/ouvert du réseau est enregistrée.","Direção (só para administradores)":"Direction (administrateurs uniquement)","Acesso à rede":"Accès au réseau","Acrescentar":"Ajouter","Acrescentar citação":"Ajouter une citation","Acrescentar evento":"Ajouter un événement","Ainda não há pedidos de oração":"Aucune demande de prière","Ainda não há publicações":"Aucune publication","Ajusta a foto ao quadrado":"Ajuste la photo au carré","Amém":"Amen","Apagar conteúdo":"Supprimer le contenu","Bem-vindo à Rede Social Cristã JMUT":"Bienvenue au Réseau Social Chrétien JMUT","CITAÇÃO DO PROFETA":"CITATION DU PROPHÈTE","Contas suspensas":"Comptes suspendus","Criar conta":"Créer un compte","Criar enquete":"Créer un sondage","Deus te abençoe. Bem-vindo!":"Que Dieu te bénisse. Bienvenue !","Enviar link":"Envoyer le lien","Enviar mensagem":"Envoyer un message","Esqueci a minha senha":"Mot de passe oublié","Guardar nova senha":"Enregistrer le mot de passe","Instalar no telefone":"Installer sur le téléphone","Já tenho conta":"J'ai déjà un compte","Limpar alertas lidos":"Effacer les alertes lues","Membros aprovados":"Membres approuvés","Nada encontrado":"Rien trouvé","Nenhuma conta pendente.":"Aucun compte en attente.","Nenhuma conta suspensa.":"Aucun compte suspendu.","Palavra e Oração":"Parole et Prière","Perfil e selos":"Profil et badges","Regras de comunhão":"Règles de communion","Contactos":"Contacts","Publicações":"Publications","Sem mensagens ainda":"Aucun message","Versículo do dia":"Verset du jour","VERSÍCULO DO DIA":"VERSET DU JOUR","Entrar":"Entrer","E-mail":"E-mail","Senha":"Mot de passe","Cancelar":"Annuler","Usar foto":"Utiliser la photo","Fechar":"Fermer","Pesquisar":"Rechercher","Título":"Titre","Local":"Lieu","Descrição":"Description","Guardar":"Enregistrer","Apagar":"Supprimer","Suspender":"Suspendre","Reativar":"Réactiver","Aprovar":"Approuver","Recusar":"Refuser","Fixar":"Épingler","Desfixar":"Désépingler","Arquivar":"Archiver","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"Un espace de communion des Jeunes du Message du Temps de la Fin : partage la Parole, prie pour les frères et converse en édification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Publie des textes et des photos, commente et dis Amen. La publication reste visible 24 h ; les demandes de prière 7 jours. En haut, le verset du jour. Tire vers le bas pour actualiser.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"Dans la Parole : prédications, vidéos et méditations. Dans la Prière, laisse ta demande et intercède pour les frères.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Publie avec respect et édification. Le contenu offensant peut être retiré par la direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions : parle à la direction via Messages, ou suis JMUT News sur Facebook et Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Supprime définitivement le compte, publications, commentaires, messages et prières. Irréversible.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"Activé : l’expéditeur voit ✓✓ quand tu lis. Désactivé : tu lis sans qu’il le sache — et tu ne vois pas non plus les coches.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Les autres voient seulement le jour et le mois de ton anniversaire, jamais l’année.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Installe le Réseau Social Chrétien JMUT sur ton téléphone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android : un clic installe. iPhone : Partager → « Sur l’écran d’accueil ».","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Reçois une alerte pour chaque message ou notification. Sur iPhone, avec l’app installée.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"Le compte attend l’approbation de la direction. Confirmation par e-mail.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Écris ton e-mail et nous t’enverrons un lien pour un nouveau mot de passe.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Crée ton nouveau mot de passe pour entrer.",'Editar perfil':'Modifier le profil','Privacidade':'Confidentialité','Segurança':'Sécurité','Definições':'Paramètres','Mudar foto':'Changer la photo','Nome':'Nom','Cidade':'Ville','País':'Pays','Igreja / tabernáculo':'Église / tabernacle','Guardar perfil':'Enregistrer','Guardar privacidade':'Enregistrer','Mostrar estado online':'Afficher le statut en ligne','Mostrar o meu último visto':'Afficher ma dernière visite','Exibir a minha idade no perfil':'Afficher mon âge','Confirmação de leitura (sinal de visto)':'Confirmation de lecture','Política de Privacidade':'Politique de confidentialité','Mudar senha':'Changer le mot de passe','Senha atual':'Mot de passe actuel','Nova senha':'Nouveau mot de passe','Excluir a minha conta':'Supprimer mon compte','Confirma com a tua senha':'Confirme avec ton mot de passe','Notificações':'Notifications','Ativar notificações':'Activer les notifications','Sair da conta':'Se déconnecter','Voltar':'Retour','Ajuda':'Aide','Instalar a app':'Installer l’application','Eventos':'Événements','Alertas':'Alertes','Nova conversa':'Nouvelle conversation','Responder':'Répondre','Apagar publicação':'Supprimer','Denunciar':'Signaler','Publicar':'Publier','Enviar':'Envoyer','online':'en ligne','anos':'ans','Data de aniversário (dia · mês · ano)':'Date d’anniversaire (jour · mois · année)'},
+ en: {"Acesso":"Access","Direção":"Direction","Mensagens":"Messages","Mural":"Wall","Palavra":"Word","Oração":"Prayer","Perfil":"Profile","Alertas":"Alerts","A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.":"The conversation leaves your account. The other person still sees their messages.","A enquete e os votos serão removidos.":"The poll and votes will be removed.","A foto sai da publicação para todos. O texto fica.":"The photo leaves the post for everyone. The text stays.","A remover…":"Removing…","A guardar…":"Saving…","A entrar…":"Logging in…","A criar conta…":"Creating account…","A enviar…":"Sending…","A publicar…":"Posting…","A ativar…":"Enabling…","A criar…":"Creating…","A tratar…":"Processing…","A aprovar…":"Approving…","A recusar…":"Declining…","A excluir…":"Deleting…","A reativar…":"Reactivating…","A enviar foto…":"Sending photo…","A tua conta foi excluída. Que Deus te abençoe.":"Your account was deleted. God bless you.","Apagar alerta":"Delete alert","Apagar comentário":"Delete comment","Apagar conteúdo denunciado":"Delete reported content","Apagar conversa":"Delete conversation","Apagar enquete":"Delete poll","Apagar foto":"Delete photo","Apagar foto da publicação":"Delete post photo","Apagar mensagem":"Delete message","Apagar pedido":"Delete request","Apagar pedido de oração":"Delete prayer request","Apagar publicação":"Delete post","Apagar só para mim":"Delete only for me","Atualizar":"Refresh","Cancelar gravação":"Cancel recording","Deixas de receber avisos de mensagens e alertas neste aparelho. Podes ativar outra vez quando quiseres.":"You will stop receiving message and alert notifications on this device. You can enable them again anytime.","Desativar notificações":"Disable notifications","E-mail oficial":"Official email","Entendido":"Got it","Escreve a citação.":"Write the quote.","Escreve a pergunta e pelo menos 2 opções.":"Write the question and at least 2 options.","Escreve a publicação ou adiciona uma foto.":"Write the post or add a photo.","Escreve a tua senha para confirmar.":"Enter your password to confirm.","Escreve o título e a data/hora.":"Write the title and date/time.","Este aparelho ou navegador não suporta notificações. No iPhone, instala primeiro a app no ecrã principal.":"This device or browser does not support notifications. On iPhone, install the app on the home screen first.","Este aparelho/navegador não suporta gravar nota de voz.":"This device/browser cannot record voice notes.","Excluir definitivamente":"Delete permanently","Fechar":"Close","Foto da publicação":"Post photo","Foto escolhida":"Chosen photo","Foto em tamanho total":"Full-size photo","Início — Mural":"Home — Wall","Instalar a app no telemóvel":"Install the app on your phone","Limpar alertas":"Clear alerts","Limpar":"Clear","Limpar todos os alertas já lidos?":"Clear all read alerts?","Menu":"Menu","Nota de voz":"Voice note","Nota de voz demasiado longa. Grava uma mais curta (máx. 60s).":"Voice note too long. Record a shorter one (max 60s).","Notificações desativadas neste aparelho.":"Notifications disabled on this device.","Não consegui ler essa foto. Tenta outra.":"Could not read that photo. Try another.","Não foi possível apagar a foto.":"Could not delete the photo.","Não foi possível apagar.":"Could not delete.","Não foi possível guardar a foto.":"Could not save the photo.","O conteúdo será removido para todos e a denúncia arquivada.":"The content will be removed for everyone and the report archived.","O evento sai do calendário para todos.":"The event leaves the calendar for everyone.","O site oficial da JMUT News está em desenvolvimento. Brevemente.":"The official JMUT News website is in development. Coming soon.","Ouvir nota de voz":"Listen to voice note","Permissão não concedida. Podes ativá-la nas definições do navegador ou da aplicação.":"Permission not granted. You can enable it in browser or app settings.","Remover":"Remove","Remover da Palavra":"Remove from the Word","Remover esta citação da lista?":"Remove this quote from the list?","Remover evento":"Remove event","Remover foto":"Remove photo","Sem permissão para o microfone. Ativa nas definições do navegador.":"No microphone permission. Enable it in browser settings.","Site JMUT News — brevemente":"JMUT News website — coming soon","Suspender conta":"Suspend account","7 dias":"7 days","30 dias":"30 days","Tempo indeterminado":"Indefinite","Tens a certeza? A conta e todo o teu conteúdo serão apagados definitivamente. Não há volta atrás.":"Are you sure? The account and all your content will be permanently erased. No way back.","Tens a certeza? A publicação, os comentários e os Améns serão removidos.":"Are you sure? The post, comments and Amens will be removed.","Tens a certeza? O comentário será removido.":"Are you sure? The comment will be removed.","Tens a certeza? O item sai da aba Palavra para todos.":"Are you sure? The item leaves the Word tab for everyone.","Tens a certeza? O pedido será removido.":"Are you sure? The request will be removed.","← Voltar":"← Back","Voltar":"Back","Foto":"Photo","A entrar… pode demorar alguns segundos na primeira vez.":"Logging in… it may take a few seconds the first time.","A criar a conta… pode demorar alguns segundos.":"Creating the account… it may take a few seconds.","Se existir uma conta com esse e-mail, enviámos o link de recuperação (válido por 1 hora).":"If an account exists with that email, we sent the recovery link (valid for 1 hour).","As senhas não coincidem. Tenta outra vez.":"Passwords do not match. Try again.","Senha alterada. Já podes entrar com a nova senha.":"Password changed. You can log in with the new password.","Senha alterada.":"Password changed.","No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu do navegador → Instalar aplicação.":"On iPhone: Share → Add to Home Screen. On Android/Chrome: browser menu → Install app.","Ativar selo verificado":"Enable verified badge","Desativar selo verificado":"Disable verified badge","Ativar selo premium":"Enable premium badge","Desativar selo premium":"Disable premium badge","Conta verificada":"Verified account","Conta premium":"Premium account","Denúncia enviada à direção. Obrigado.":"Report sent to the direction. Thank you.","Pedido inválido.":"Invalid request.","Preenche nome, e-mail e senha (mínimo 6 caracteres).":"Fill in name, email and password (min. 6 characters).","E-mail já registado.":"Email already registered.","Conta da direção criada. Já podes entrar.":"Direction account created. You can log in.","Registo recebido. Aguarda aprovação da direção.":"Registration received. Wait for direction approval.","E-mail ou senha incorretos.":"Incorrect email or password.","Conta ainda pendente de aprovação da direção.":"Account still pending direction approval.","Conta não aprovada.":"Account not approved.","Senha com mínimo de 6 caracteres.":"Password with at least 6 characters.","Link inválido ou expirado. Pede um novo.":"Invalid or expired link. Request a new one.","Sessão expirada. Entra novamente.":"Session expired. Log in again.","Imagem demasiado grande. Tenta outra imagem.":"Image too large. Try another image.","Imagem demasiado grande.":"Image too large.","Publicação não encontrada.":"Post not found.","Sem permissão para apagar esta publicação.":"No permission to delete this post.","Sem permissão para apagar esta foto.":"No permission to delete this photo.","Escreve o comentário.":"Write the comment.","Comentário não encontrado.":"Comment not found.","Sem permissão para apagar este comentário.":"No permission to delete this comment.","Membro não encontrado.":"Member not found.","Não é possível enviar mensagem a este membro.":"Cannot send a message to this member.","Nota de voz demasiado longa. Grava uma mais curta.":"Voice note too long. Record a shorter one.","Escreve a mensagem.":"Write the message.","Mensagem não encontrada.":"Message not found.","Só podes apagar para todos as tuas mensagens.":"You can only delete your own messages for everyone.","Sem permissão para apagar esta mensagem.":"No permission to delete this message.","Só a direção acrescenta itens à Palavra.":"Only the direction adds items to the Word.","Título e ligação são obrigatórios.":"Title and link are required.","Só a direção remove itens da Palavra.":"Only the direction removes items from the Word.","Só a direção acrescenta citações.":"Only the direction adds quotes.","Só a direção remove citações.":"Only the direction removes quotes.","Escreve o pedido de oração.":"Write the prayer request.","Pedido não encontrado.":"Request not found.","Sem permissão para apagar este pedido.":"No permission to delete this request.","Foto demasiado grande. Tenta outra foto.":"Photo too large. Try another photo.","Senha atual incorreta.":"Current password incorrect.","Nova senha com mínimo de 6 caracteres.":"New password with at least 6 characters.","Só a direção aprova contas.":"Only the direction approves accounts.","Conta não encontrada.":"Account not found.","A direção principal não pode ser recusada.":"The main direction cannot be declined.","Só a direção principal promove administradores.":"Only the main direction promotes admins.","A direção principal não pode ser removida.":"The main direction cannot be removed.","Só a direção gere selos.":"Only the direction manages badges.","A conta da direção principal não pode ser excluída.":"The main direction account cannot be deleted.","Senha incorreta.":"Incorrect password.","Só a direção gere contas.":"Only the direction manages accounts.","A direção principal não pode ser suspensa nem excluída.":"The main direction cannot be suspended or deleted.","Não podes suspender nem excluir a tua própria conta aqui.":"You cannot suspend or delete your own account here.","Só a direção principal define o acesso.":"Only the main direction sets access.","Subscrição inválida.":"Invalid subscription.","Só a direção fixa publicações.":"Only the direction pins posts.","Só a direção cria enquetes.":"Only the direction creates polls.","Enquete precisa de pergunta e 2 a 4 opções.":"Poll needs a question and 2 to 4 options.","Enquete precisa de pelo menos 2 opções escritas.":"Poll needs at least 2 written options.","Opção não encontrada.":"Option not found.","Só a direção apaga enquetes.":"Only the direction deletes polls.","Só a direção acrescenta eventos.":"Only the direction adds events.","Evento precisa de título e data/hora.":"Event needs title and date/time.","Só a direção remove eventos.":"Only the direction removes events.","Denúncia inválida.":"Invalid report.","Conteúdo não encontrado.":"Content not found.","Só a direção trata denúncias.":"Only the direction handles reports.","A direção principal não pode ser bloqueada.":"The main direction cannot be blocked.","Erro no servidor. Tenta novamente.":"Server error. Try again.","Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.":"Slow connection or no server response. Wait a few seconds and try again.","A tua conta foi aprovada. Bem-vindo(a) à Rede Social Cristã JMUT.":"Your account was approved. Welcome to the JMUT Christian Social Network.","A tua conta foi reativada pela direção. Bem-vindo(a) de volta.":"Your account was reactivated by the direction. Welcome back.","Seguir e bloquear":"Follow and block","No perfil de um irmão podes segui-lo e ver quem o segue e quem ele segue. No Mural, os filtros Tudo, Quem sigo e Minha cidade organizam as publicações, e ao publicar escolhes Todos os membros ou Só seguidores. No menu do perfil podes bloquear um membro: deixam de ver o conteúdo e o perfil um do outro e as mensagens ficam ocultas. Desbloqueia em Privacidade, em Membros bloqueados.":"On a brother's profile you can follow him and see his followers and who he follows. On the Wall, the All, Following and My city filters organise posts, and when posting you choose All members or Followers only. In the profile menu you can block a member: you will no longer see each other's content or profile and messages will be hidden. Unblock in Privacy, under Blocked members.","Seguir":"Follow","A seguir":"Following","Seguidores":"Followers","Tudo":"All","Quem sigo":"Following","Minha cidade":"My city","Todos os membros":"All members","Só seguidores":"Followers only","Bloquear":"Block","Desbloquear":"Unblock","Membros bloqueados":"Blocked members","Enviar mensagem":"Send message","Mais opções":"More options","Publicar pedido":"Post request","Escreve o teu pedido de oração...":"Write your prayer request...","Estou a orar por ti":"I am praying for you","Sem eventos marcados":"No events scheduled","Quando a direção marcar cultos e encontros, aparecem aqui.":"When the direction schedules services, they will appear here.","Imagem do evento":"Event image","Imagem pronta":"Image ready","Acrescentar evento (direção)":"Add event (direction)","Título (ex.: Culto de domingo)":"Title (e.g. Sunday service)","Local / tabernáculo":"Place / tabernacle","Descrição (opcional)":"Description (optional)","Sem alertas":"No alerts","Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.":"When a brother comments, says Amen or prays for you, it appears here.","Limpar alertas lidos":"Clear read alerts","← Alertas":"← Alerts","Sem alertas desta origem.":"No alerts from this source.","nova(s)":"new","alerta(s) — toca para ver":"alert(s) — tap to view","Canais oficiais":"Official channels","Enquetes":"Polls","Criar enquete":"Create poll","Pergunta da enquete":"Poll question","Opção 1":"Option 1","Opção 2":"Option 2","Opção 3 (opcional)":"Option 3 (optional)","Opção 4 (opcional)":"Option 4 (optional)","Pesquisar pregações, vídeos, meditações...":"Search sermons, videos, meditations...","Nada encontrado":"Nothing found","Tenta outra palavra na pesquisa.":"Try another search word.","Pregação":"Sermon","Meditação":"Meditation","Vídeo":"Video","Abrir":"Open","Acrescentar item (direção)":"Add item (direction)","Título":"Title","Descrição":"Description","Ligação (https://...)":"Link (https://...)","Citações do profeta":"Quotes of the prophet","Alternam com o versículo do dia no Mural.":"They alternate with the verse of the day on the Wall.","Texto exato da citação...":"Exact quote text...","Fonte (opcional): pregação e data":"Source (optional): sermon and date","Acrescentar citação":"Add quote","Irmão Branham":"Brother Branham","Membros aprovados":"Approved members","Contas pendentes":"Pending accounts","Nenhuma conta pendente.":"No pending accounts.","Contas suspensas":"Suspended accounts","Nenhuma conta suspensa.":"No suspended accounts.","Denúncias":"Reports","Nenhuma denúncia aberta.":"No open reports.","Denunciado por":"Reported by","Apagar conteúdo":"Delete content","Arquivar":"Archive","Promover a administrador":"Promote to admin","Remover administrador":"Remove admin","Suspender":"Suspend","Reativar":"Reactivate","Excluir conta":"Delete account","Ver como utilizador normal":"View as normal user","Pré-visualização: a ver como utilizador normal":"Preview: viewing as normal user","Voltar à direção":"Back to direction","Acesso à rede":"Network access","Esta página é só da direção principal. A preferência fica registada; a abertura efetiva é decisão da direção.":"Main direction only. The preference is recorded; actually opening is their decision.","Manter fechado":"Keep closed","Registar preferência: aberto":"Save preference: open","Registo por e-mail com aprovação da direção. Comunidade protegida, só membros aprovados entram.":"Email registration with direction approval. Protected community, approved members only.","Qualquer pessoa com o link se regista e entra sem aprovação. Cresce mais depressa, exige mais moderação.":"Anyone with the link joins without approval. Faster growth, more moderation.","Nome completo":"Full name","Senha (mínimo 6 caracteres)":"Password (min. 6 characters)","Repete a nova senha":"Repeat the new password","Nova senha (mínimo 6 caracteres)":"New password (min. 6)","Recuperar a senha":"Recover password","Escolhe com quem queres conversar:":"Choose who to talk to:","Ainda não há outros membros aprovados":"No other approved members yet","Quando a direção aprovar novos irmãos, eles aparecem aqui.":"When the direction approves new brothers, they will appear here.","Sem mensagens ainda":"No messages yet","Escreve a primeira mensagem e começa a conversa em edificação.":"Write the first message and start the conversation in edification.","Ajusta a foto ao quadrado":"Adjust the photo to square","Arrasta para posicionar e usa o cursor para ampliar. O padrão da rede é 1:1.":"Drag to position and use the slider to zoom. Standard is 1:1.","Usar foto":"Use photo","Cancelar":"Cancel","Deixa o teu pedido acima e os irmãos intercedem contigo.":"Leave your request above and the brothers intercede with you.","Ainda não há pedidos de oração":"No prayer requests yet","Ainda não há publicações":"No posts yet","Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.":"Be the first to share a word, testimony or photo with the brothers.","Sem publicações":"No posts","Este irmão ainda não publicou no mural.":"This brother has not posted yet.","Publicações":"Posts","selo verificado":"verified badge","selo premium":"premium badge","Publicação oficial da direção":"Official direction post","Notificações ativadas":"Notifications enabled","Notificações bloqueadas nas definições":"Notifications blocked in settings","Janeiro":"January","Fevereiro":"February","Março":"March","Abril":"April","Maio":"May","Junho":"June","Julho":"July","Agosto":"August","Setembro":"September","Outubro":"October","Novembro":"November","Dezembro":"December","Dia":"Day","Mês":"Month","Ano":"Year","Bio":"Bio","Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.":"Talk privately with members. The trash on each message deletes it: yours can be “only for me” or “for everyone”; received ones “only for me”. In the list it deletes the conversation from your account. You can also delete your posts, photos, comments and prayer requests; the direction may remove inadequate content.","Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.":"Comment, Amen and prayer alerts are grouped by person. Tapping one takes you to the exact point and marks only it read. New messages show on the Messages badge.","Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.":"Tapping the photo opens it full size; tapping the name opens the profile. Purple badge: verified. Gold badge: premium.","Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.":"In Install, the steps to put the network icon on your home screen.","Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.":"In Profile → ☰ → Settings, enable notifications for new messages and alerts, even with the app closed. On iPhone, install the app first.","Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.":"In Direction, approve or decline accounts, promote admins and activate badges. Admins can delete any inadequate comment.","Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.":"In Access, the closed/open preference is recorded.","Direção (só para administradores)":"Direction (admins only)","Acesso à rede":"Network access","Acrescentar":"Add","Acrescentar citação":"Add quote","Acrescentar evento":"Add event","Ainda não há pedidos de oração":"No prayer requests yet","Ainda não há publicações":"No posts yet","Ajusta a foto ao quadrado":"Adjust the photo to square","Amém":"Amen","Apagar conteúdo":"Delete content","Bem-vindo à Rede Social Cristã JMUT":"Welcome to the JMUT Christian Social Network","CITAÇÃO DO PROFETA":"QUOTE OF THE PROPHET","Contas suspensas":"Suspended accounts","Criar conta":"Create account","Criar enquete":"Create poll","Deus te abençoe. Bem-vindo!":"God bless you. Welcome!","Enviar link":"Send link","Enviar mensagem":"Send message","Esqueci a minha senha":"Forgot my password","Guardar nova senha":"Save new password","Instalar no telefone":"Install on phone","Já tenho conta":"I already have an account","Limpar alertas lidos":"Clear read alerts","Membros aprovados":"Approved members","Nada encontrado":"Nothing found","Nenhuma conta pendente.":"No pending accounts.","Nenhuma conta suspensa.":"No suspended accounts.","Palavra e Oração":"Word and Prayer","Perfil e selos":"Profile and badges","Regras de comunhão":"Fellowship rules","Contactos":"Contacts","Publicações":"Posts","Sem mensagens ainda":"No messages yet","Versículo do dia":"Verse of the day","VERSÍCULO DO DIA":"VERSE OF THE DAY","Entrar":"Log in","E-mail":"Email","Senha":"Password","Cancelar":"Cancel","Usar foto":"Use photo","Fechar":"Close","Pesquisar":"Search","Título":"Title","Local":"Place","Descrição":"Description","Guardar":"Save","Apagar":"Delete","Suspender":"Suspend","Reativar":"Reactivate","Aprovar":"Approve","Recusar":"Decline","Fixar":"Pin","Desfixar":"Unpin","Arquivar":"Archive","Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.":"A fellowship space for the Youth of the End-Time Message: share the Word, pray for the brothers and talk in edification.","Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A publicação (texto e foto) fica visível por 24 h e depois sai; pedidos de oração ficam 7 dias. No topo encontras o versículo do dia. Puxa para baixo para atualizar.":"Post texts and photos, comment and say Amen. Posts stay visible 24 h; prayer requests 7 days. At the top, the verse of the day. Pull down to refresh.","Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.":"In the Word: sermons, videos and meditations. In Prayer, leave your request and intercede for the brothers.","Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.":"Post with respect and edification. Offensive content may be removed by the direction.","Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.":"Questions: talk to the direction via Messages, or follow JMUT News on Facebook and Instagram.","Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.":"Permanently deletes the account, posts, comments, messages and prayers. No way back.","Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.":"On: senders see ✓✓ when you read. Off: you read without them knowing — and you also stop seeing ticks.","Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.":"Others see only your birthday day and month, never the year.","Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.":"Install the JMUT Christian Social Network on your phone.","Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».":"Android: one tap installs. iPhone: Share → “Add to Home Screen”.","Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta. No iPhone, com a app instalada no ecrã principal.":"Get notified for new messages and alerts. On iPhone, with the app installed.","A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.":"The account awaits direction approval. Email confirmation will follow.","Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.":"Enter your email and we will send a link to create a new password.","Cria a tua nova senha para entrares na Rede Social Cristã JMUT.":"Create your new password to log in.",'Editar perfil':'Edit profile','Privacidade':'Privacy','Segurança':'Security','Definições':'Settings','Mudar foto':'Change photo','Nome':'Name','Cidade':'City','País':'Country','Igreja / tabernáculo':'Church / tabernacle','Guardar perfil':'Save profile','Guardar privacidade':'Save privacy','Mostrar estado online':'Show online status','Mostrar o meu último visto':'Show my last seen','Exibir a minha idade no perfil':'Show my age on profile','Confirmação de leitura (sinal de visto)':'Read receipts (seen ticks)','Política de Privacidade':'Privacy Policy','Mudar senha':'Change password','Senha atual':'Current password','Nova senha':'New password','Excluir a minha conta':'Delete my account','Confirma com a tua senha':'Confirm with your password','Notificações':'Notifications','Ativar notificações':'Enable notifications','Sair da conta':'Log out','Voltar':'Back','Ajuda':'Help','Instalar a app':'Install the app','Eventos':'Events','Alertas':'Alerts','Nova conversa':'New conversation','Responder':'Reply','Apagar publicação':'Delete post','Denunciar':'Report','Publicar':'Post','Enviar':'Send','online':'online','anos':'years old','Data de aniversário (dia · mês · ano)':'Birthday (day · month · year)'}
 };
+// Tradução de um texto solto (janelas JMUT, avisos, erros do
+// servidor, botões ocupados): exata, ou prefixo conhecido
+// seguido de número/nome — nunca deixa resto em português
+// quando a frase inteira está no dicionário.
+function traduzirTexto(s) {
+  const mapa = TRADUCAO[idioma];
+  if (!mapa || !s) return s;
+  const limpo = String(s).trim();
+  if (mapa[limpo]) return mapa[limpo];
+  // erro de suspensão do servidor, com data e motivo variáveis
+  const susp = limpo.match(/^A tua conta está suspensa (?:até (\d{2}\/\d{2}\/\d{4})|por tempo indeterminado)\.(?: Motivo: (.+))?$/);
+  if (susp) {
+    const base = susp[1]
+      ? (idioma === 'fr' ? 'Ton compte est suspendu jusqu’au ' + susp[1] + '.'
+        : 'Your account is suspended until ' + susp[1] + '.')
+      : (idioma === 'fr' ? 'Ton compte est suspendu pour une durée indéterminée.'
+        : 'Your account is suspended indefinitely.');
+    return susp[2] ? base + (idioma === 'fr' ? ' Motif : ' : ' Reason: ') + susp[2] : base;
+  }
+  const chaves = Object.keys(mapa).sort((a, b) => b.length - a.length);
+  for (const chave of chaves) {
+    if (limpo.startsWith(chave + ' (') || limpo.startsWith(chave + ' ·')
+        || limpo.startsWith(chave + ':'))
+      return mapa[chave] + limpo.slice(chave.length);
+  }
+  return s;
+}
 function traduzirInterface() {
   const mapa = TRADUCAO[idioma]; if (!mapa) return;
   const andar = no => {
     if (no.nodeType === 3) {
       const limpo = no.textContent.trim();
-      if (mapa[limpo]) { no.textContent = no.textContent.replace(limpo, mapa[limpo]); return; }
-      for (const chave in mapa) {
-        if (limpo.startsWith(chave + ' (') || limpo.startsWith(chave + ' ·')) {
-          no.textContent = no.textContent.replace(chave, mapa[chave]); return;
-        }
-      }
+      if (!limpo) return;
+      const traduzido = traduzirTexto(limpo);
+      if (traduzido !== limpo)
+        no.textContent = no.textContent.replace(limpo, traduzido);
       return;
     }
     if (no.nodeType !== 1) return;
     if (no.placeholder && mapa[no.placeholder]) no.placeholder = mapa[no.placeholder];
     if (no.title && mapa[no.title]) no.title = mapa[no.title];
+    const rotulo = no.getAttribute && no.getAttribute('aria-label');
+    if (rotulo && mapa[rotulo]) no.setAttribute('aria-label', mapa[rotulo]);
     no.childNodes.forEach(andar);
   };
   andar(document.getElementById('app'));
+  const faixa = document.getElementById('faixaPreview');
+  if (faixa) andar(faixa);
 }
 function abrirMenuGlobal() { vista = 'menu'; menuPerfilAberto = true; secaoPerfil = ''; desenhar(); }
 function voltarSecao() { secaoPerfil = ''; menuPerfilAberto = true; desenhar(); }
@@ -1505,7 +1627,8 @@ function vPerfil() {
     <div style="display:flex;justify-content:center">${avatar(eu, true)}</div>
     <h3>${esc(eu.nome)}${selo(eu)}</h3>
     ${eu.bio ? `<p>${esc(eu.bio)}</p>` : ''}
-    <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + ' anos' : ''}</p></div>`) + `
+    <p class="meta">${esc([eu.cidade, eu.pais].filter(Boolean).join(', '))}${eu.igreja ? ' · ' + esc(eu.igreja) : ''}${eu.exibirIdade && eu.aniversario ? ' · ' + (new Date().getFullYear() - Number(eu.aniversario.slice(0,4))) + (idioma === 'fr' ? ' ans' : idioma === 'en' ? ' years old' : ' anos') : ''}</p>
+    ${numerosPerfil(eu)}</div>`) + `
     ${modoMenu && !secaoPerfil ? `<div class="cartao" style="padding:8px">
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('editar')">Editar perfil</button>
       <button class="btn sec" style="width:100%;text-align:left;margin:2px 0" onclick="abrirSecaoPerfil('privacidade')">Privacidade</button>
@@ -1542,7 +1665,15 @@ function vPerfil() {
     <p class="meta">Ligado: quem te envia mensagem vê ✓✓ quando leres. Desligado: lês sem a outra pessoa saber — e também não vês o visto das tuas mensagens.</p>
     <p class="meta">Os outros membros veem apenas o dia e o mês do teu aniversário, nunca o ano.</p>
     <button class="btn sec peq" onclick="guardarPerfil(this)">Guardar privacidade</button>
-    <p style="margin-top:10px"><a href="privacidade-rede.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p></div>` : ''}
+    <p style="margin-top:10px"><a href="privacidade-rede.html" target="_blank" rel="noopener" style="color:var(--roxo);font-weight:600">Política de Privacidade</a></p>
+    <hr style="border:0;border-top:1px solid #e5d8e3;margin:16px 0">
+    <b>${tr('bloqueados')}</b>
+    ${(dados.bloqueados || []).length ? (dados.bloqueados || []).map(m =>
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px">
+        <div style="flex:1;min-width:0">${cabecalhoMembro(m, '')}</div>
+        <button class="btn sec peq" style="flex:none" onclick="desbloquearMembro('${m.id}')">${tr('desbloquear')}</button></div>`).join('')
+      : `<p class="meta">${idioma === 'fr' ? 'Aucun membre bloqué.' : idioma === 'en' ? 'No blocked members.' : 'Nenhum membro bloqueado.'}</p>`}
+    </div>` : ''}
     ${modoMenu && secaoPerfil === 'definicoes' ? `<button class="btn sec peq" onclick="voltarSecao()">← Voltar</button><div class="cartao" style="margin-top:10px"><h3>Definições</h3>
     <div class="acoes">
       <button class="btn sec peq" onclick="alternarEscuro()">${tr('modoEscuro')}: ${localStorage.getItem('jmut_escuro') === '1' ? 'ON' : 'OFF'}</button>
@@ -1572,7 +1703,7 @@ async function mudarFoto(input) {
   const foto = await recortarQuadrado(f, 512, 85000);
   if (!foto) return;
   const lbl = $('#lbl-foto'); const antes = lbl ? lbl.firstChild.textContent : '';
-  if (lbl) { lbl.style.opacity = '.6'; lbl.firstChild.textContent = 'A enviar foto…'; }
+  if (lbl) { lbl.style.opacity = '.6'; lbl.firstChild.textContent = traduzirTexto('A enviar foto…'); }
   const d = await api('atualizarPerfil', { foto });
   if (d.ok) {
     dados.eu.foto = foto;
@@ -1614,16 +1745,103 @@ async function trocarSenha(btn) {
   fim(); avisar(d.ok ? 'Senha alterada.' : d.erro);
 }
 
+// ---------- seguir / bloquear ----------
+function numerosPerfil(m) {
+  return `<div class="numeros-perfil">
+    <button onclick="abrirLista('${m.id}','seguidores')"><b>${m.seguidores || 0}</b><span>${tr('seguidores')}</span></button>
+    <button onclick="abrirLista('${m.id}','aSeguir')"><b>${m.aSeguir || 0}</b><span>${tr('aSeguir')}</span></button>
+    <button onclick="abrirPerfil('${m.id}')"><b>${m.publicacoes || 0}</b><span>Publicações</span></button>
+  </div>`;
+}
+function abrirLista(membroId, tipo) {
+  listaDe = { membroId, tipo }; vista = 'listaSeguidores'; desenhar();
+}
+function vListaSeguidores() {
+  const dono = listaDe && listaDe.membroId === dados.eu.id
+    ? dados.eu : membro(listaDe ? listaDe.membroId : '');
+  const tipo = listaDe ? listaDe.tipo : 'seguidores';
+  const ids = (dados.relacoes || [])
+    .filter(r => tipo === 'seguidores'
+      ? r.seguidoId === dono.id : r.seguidorId === dono.id)
+    .map(r => tipo === 'seguidores' ? r.seguidorId : r.seguidoId);
+  const lista = ids.map(id => mapaMembros[id]).filter(Boolean);
+  $('#app').innerHTML = `<button class="btn sec peq" onclick="abrirPerfil('${dono.id}')">← ${tr('voltar')}</button>
+    <h2>${tipo === 'seguidores' ? tr('seguidores') : tr('aSeguir')}</h2>
+    <p class="meta">${esc(dono.nome)}${selo(dono)}</p>` +
+    (lista.map(m => `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="flex:1;min-width:0">${cabecalhoMembro(m, [m.cidade, m.pais].filter(Boolean).join(', '))}</div>
+      ${m.id !== dados.eu.id ? `<button class="btn ${m.euSigo ? '' : 'sec'} peq" style="flex:none" onclick="alternarSeguir('${m.id}')">${m.euSigo ? tr('aSeguir') + ' ✓' : tr('seguir')}</button>` : ''}
+    </div>`).join('')
+    || `<div class="cartao vazio"><b>${tipo === 'seguidores'
+        ? (idioma === 'fr' ? 'Aucun abonné pour le moment' : idioma === 'en' ? 'No followers yet' : 'Ainda sem seguidores')
+        : (idioma === 'fr' ? 'Ne suit personne pour le moment' : idioma === 'en' ? 'Not following anyone yet' : 'Ainda não segue ninguém')}</b></div>`);
+}
+async function alternarSeguir(id) {
+  const m = mapaMembros[id]; if (!m || id === dados.eu.id) return;
+  const seguirAgora = !m.euSigo;
+  m.euSigo = seguirAgora;
+  m.seguidores = Math.max(0, (m.seguidores || 0) + (seguirAgora ? 1 : -1));
+  dados.eu.aSeguir = Math.max(0, (dados.eu.aSeguir || 0) + (seguirAgora ? 1 : -1));
+  const euNaLista = mapaMembros[dados.eu.id];
+  if (euNaLista) euNaLista.aSeguir = dados.eu.aSeguir;
+  dados.relacoes = dados.relacoes || [];
+  if (seguirAgora) dados.relacoes.push({ seguidorId: dados.eu.id, seguidoId: id });
+  else dados.relacoes = dados.relacoes.filter(r =>
+    !(r.seguidorId === dados.eu.id && r.seguidoId === id));
+  desenhar();
+  const d = await api(seguirAgora ? 'seguir' : 'deixarDeSeguir', { membroId: id });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
+}
+async function menuPerfilMembro(id) {
+  const m = membro(id);
+  const escolha = await janelaJMUT(esc(m.nome), '',
+    [{ rotulo: tr('bloquear'), valor: 'bloquear', principal: true },
+     { rotulo: 'Cancelar', valor: null }]);
+  if (escolha !== 'bloquear') return;
+  const ok = await confirmarJMUT(tr('bloquear'),
+    idioma === 'fr'
+      ? 'Bloquer ' + m.nome + ' ? Vous ne verrez plus les publications, commentaires, demandes de prière ni le profil l\'un de l\'autre, et les messages seront masqués. Tu peux débloquer dans Confidentialité.'
+      : idioma === 'en'
+      ? 'Block ' + m.nome + '? You will no longer see each other\'s posts, comments, prayer requests or profile, and messages will be hidden. You can unblock in Privacy.'
+      : 'Bloquear ' + m.nome + '? Deixam de ver as publicações, comentários, pedidos de oração e o perfil um do outro, e as mensagens ficam ocultas. Podes desbloquear em Privacidade.',
+    tr('bloquear'));
+  if (!ok) return;
+  const d = await api('bloquear', { membroId: id });
+  if (!d.ok) { avisar(d.erro); return; }
+  conversaCom = null; vista = 'mural';
+  await recarregar(true); desenhar();
+}
+async function desbloquearMembro(id) {
+  const d = await api('desbloquear', { membroId: id });
+  if (!d.ok) { avisar(d.erro); return; }
+  await recarregar(true); desenhar();
+}
+
 function vPerfilPublico() {
+  const bloqueado = (dados.bloqueados || []).find(m => m.id === perfilDe);
+  if (bloqueado && !mapaMembros[perfilDe]) {
+    $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('mural')">← ${tr('voltar')}</button>
+      <div class="cartao" style="text-align:center"><div style="display:flex;justify-content:center">${avatar(bloqueado, true)}</div>
+      <h3>${esc(bloqueado.nome)}${selo(bloqueado)}</h3>
+      <p class="meta">${idioma === 'fr' ? 'Tu as bloqué ce membre.' : idioma === 'en' ? 'You blocked this member.' : 'Bloqueaste este membro.'}</p>
+      <button class="btn" onclick="desbloquearMembro('${bloqueado.id}')">${tr('desbloquear')}</button></div>`;
+    return;
+  }
   const m = membro(perfilDe);
   const posts = dados.publicacoes.filter(p => p.membroId === m.id && !p.oficial);
-  $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('mural')">← Voltar</button>
-    <div class="cartao" style="text-align:center"><div style="display:flex;justify-content:center">${avatar(m, true)}</div>
+  const souEu = m.id === dados.eu.id;
+  $('#app').innerHTML = `<button class="btn sec peq" onclick="mostrar('mural')">← ${tr('voltar')}</button>
+    <div class="cartao" style="text-align:center;position:relative">
+    ${!souEu ? `<button class="btn-ico" style="position:absolute;top:12px;right:12px" title="${tr('maisOpcoes')}" aria-label="${tr('maisOpcoes')}" onclick="menuPerfilMembro('${m.id}')"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>` : ''}
+    <div style="display:flex;justify-content:center">${avatar(m, true)}</div>
     <h3>${esc(m.nome)}${selo(m)}</h3><p>${esc(m.bio || '')}</p>
-    <p class="meta">${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}${m.idade ? ' · ' + m.idade + ' anos' : ''}</p>
-    ${m.id !== dados.eu.id ? `<button class="btn" onclick="conversaCom='${m.id}';vista='mensagens';desenhar()">Enviar mensagem</button>` : ''}</div>
+    <p class="meta">${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}${m.idade ? ' · ' + m.idade + (idioma === 'fr' ? ' ans' : idioma === 'en' ? ' years old' : ' anos') : ''}${m.segueMe && !souEu ? ' · ' + (idioma === 'fr' ? 'te suit' : idioma === 'en' ? 'follows you' : 'segue-te') : ''}</p>
+    ${numerosPerfil(m)}
+    ${!souEu ? `<div class="acoes" style="justify-content:center">
+      <button class="btn ${m.euSigo ? 'sec' : ''}" onclick="alternarSeguir('${m.id}')">${m.euSigo ? tr('aSeguir') + ' ✓' : tr('seguir')}</button>
+      <button class="btn sec" onclick="conversaCom='${m.id}';vista='mensagens';desenhar()">${tr('enviarMensagem')}</button></div>` : ''}</div>
     <h3>Publicações</h3>` + (posts.map(p => `<div class="cartao">
-      <div class="meta">${tempoRelativo(p.criadoEm)}</div>
+      <div class="meta">${p.visibilidade === 'seguidores' ? tr('soSeguidores') + ' · ' : ''}${tempoRelativo(p.criadoEm)}</div>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
       ${imagemPost(p)}
       <div class="acoes" style="align-items:center"><span class="meta">Amém (${p.amens})</span>
@@ -1670,7 +1888,7 @@ function vDirecao() {
     '<p class="meta">Alternam com o versículo do dia no Mural.</p></div>' +
     ((dados.citacoes || []).map(c => `<div class="cartao"><p>${esc(c.texto)}</p><div class="meta">Irmão Branham${c.fonte ? ' · ' + esc(c.fonte) : ''}</div><div class="acoes"><button class="btn sec peq" onclick="citacaoRemover('${c.id}',this)">Remover</button></div></div>`).join('')) +
     '<h3>Contas suspensas</h3>' + ((dados.suspensos || []).map(m => `<div class="cartao"><b>${esc(m.nome)}</b>
-      <div class="meta">${esc(m.email || '')} · ${m.suspensoAte ? 'suspensa até ' + new Date(m.suspensoAte).toLocaleDateString('pt-PT') : 'suspensão por tempo indeterminado'}${m.motivo ? ' · ' + esc(m.motivo) : ''}</div>
+      <div class="meta">${esc(m.email || '')} · ${m.suspensoAte ? (idioma === 'fr' ? 'suspendu jusqu’au ' : idioma === 'en' ? 'suspended until ' : 'suspensa até ') + new Date(m.suspensoAte).toLocaleDateString(idioma === 'fr' ? 'fr-FR' : idioma === 'en' ? 'en-GB' : 'pt-PT') : (idioma === 'fr' ? 'suspension indéterminée' : idioma === 'en' ? 'indefinite suspension' : 'suspensão por tempo indeterminado')}${m.motivo ? ' · ' + esc(m.motivo) : ''}</div>
       <div class="acoes"><button class="btn peq" onclick="reativarConta('${m.id}',this)">Reativar</button>
       <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button></div></div>`).join('')
       || '<p class="meta">Nenhuma conta suspensa.</p>');
@@ -1732,7 +1950,9 @@ async function excluirMinhaConta(btn) {
 async function suspenderConta(id) {
   const m = membro(id);
   const dias = await janelaJMUT('Suspender conta',
-    'Suspender ' + esc(m.nome) + ' por quanto tempo? A pessoa não conseguirá entrar e o conteúdo dela fica oculto.',
+    idioma === 'fr' ? 'Suspendre ' + esc(m.nome) + ' pour combien de temps ? La personne ne pourra plus entrer et son contenu restera masqué.'
+      : idioma === 'en' ? 'Suspend ' + esc(m.nome) + ' for how long? They will not be able to log in and their content will stay hidden.'
+      : 'Suspender ' + esc(m.nome) + ' por quanto tempo? A pessoa não conseguirá entrar e o conteúdo dela fica oculto.',
     [{ rotulo: '7 dias', valor: '7', principal: true },
      { rotulo: '30 dias', valor: '30' },
      { rotulo: 'Tempo indeterminado', valor: '0' },
@@ -1749,7 +1969,9 @@ async function reativarConta(id, btn) {
 async function excluirConta(id) {
   const m = membro(id) || (dados.suspensos || []).find(x => x.id === id) || {};
   if (!await confirmarJMUT('Excluir conta',
-    'Excluir definitivamente a conta de ' + esc(m.nome || '') + '? Todo o conteúdo dessa pessoa será apagado. Não há volta atrás.',
+    idioma === 'fr' ? 'Supprimer définitivement le compte de ' + esc(m.nome || '') + ' ? Tout son contenu sera effacé. Irréversible.'
+      : idioma === 'en' ? 'Permanently delete the account of ' + esc(m.nome || '') + '? All their content will be erased. No way back.'
+      : 'Excluir definitivamente a conta de ' + esc(m.nome || '') + '? Todo o conteúdo dessa pessoa será apagado. Não há volta atrás.',
     'Excluir definitivamente')) return;
   const d = await api('excluirConta', { membroId: id });
   if (d.ok) recarregar(true); else avisar(d.erro);
@@ -1757,7 +1979,7 @@ async function excluirConta(id) {
 
 function vEventos() {
   const fmt = iso => new Date(iso).toLocaleString(
-    idioma === 'fr' ? 'fr-FR' : 'pt-PT',
+    idioma === 'fr' ? 'fr-FR' : idioma === 'en' ? 'en-GB' : 'pt-PT',
     { weekday: 'short', day: '2-digit', month: '2-digit',
       hour: '2-digit', minute: '2-digit' });
   $('#app').innerHTML = `<h2>${tr('eventos')}</h2>` +
@@ -1781,7 +2003,7 @@ let imagemEvento = '';
 async function escolherImagemEvento(input) {
   const f = input.files[0]; input.value = ''; if (!f) return;
   imagemEvento = await recortarQuadrado(f, 900, 220000);
-  const n = $('#ev-imagem-nome'); if (n) n.textContent = 'Imagem pronta';
+  const n = $('#ev-imagem-nome'); if (n) n.textContent = traduzirTexto('Imagem pronta');
 }
 async function eventoAdicionar(btn) {
   const titulo = $('#ev-titulo').value.trim();
@@ -1842,6 +2064,7 @@ function vAjuda() {
     <div class="cartao"><b>Notificações</b><p>Em Perfil → ☰ → Definições podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.</p></div>
     <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
     <div class="cartao"><b>Alertas</b><p>Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.</p></div>
+    <div class="cartao"><b>Seguir e bloquear</b><p>No perfil de um irmão podes segui-lo e ver quem o segue e quem ele segue. No Mural, os filtros Tudo, Quem sigo e Minha cidade organizam as publicações, e ao publicar escolhes Todos os membros ou Só seguidores. No menu do perfil podes bloquear um membro: deixam de ver o conteúdo e o perfil um do outro e as mensagens ficam ocultas. Desbloqueia em Privacidade, em Membros bloqueados.</p></div>
     <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
     <div class="cartao"><b>Perfil e selos</b><p>Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.</p></div>
     <div class="cartao"><b>Instalar no telefone</b><p>Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.</p></div>
