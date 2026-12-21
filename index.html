@@ -136,6 +136,9 @@ body.escuro nav.abas button.ativa .ico{background:#4a2547}
     @media (pointer: coarse) { .btn-atualizar { display: none !important; } }
 input[type=checkbox]{accent-color:#6C1C65;width:20px;height:20px;vertical-align:-4px}
 label.meta{display:block;margin:12px 0}
+.nao-lido{background:#f7eef6!important;border-color:#6C1C65!important}
+.nao-lido .nome{font-weight:800}
+.sinal-novo{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#6C1C65;color:#fff;font-size:12px;font-weight:700;flex:none}
 </style>
 </head>
 <body>
@@ -1084,9 +1087,10 @@ function vMensagens() {
                   ultima ? tempoRelativo(ultima.criadoEm) : ''].filter(Boolean).join(' · ');
     const busca = (m.nome + ' ' + (m.cidade || '') + ' ' + (m.igreja || '') + ' '
       + conversa.map(x => x.texto || '').join(' ')).toLowerCase();
-    return `<div class="cartao conversa-item" data-busca="${esc(busca)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    return `<div class="cartao conversa-item ${naoLidas ? 'nao-lido' : ''}" data-busca="${esc(busca)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="flex:1;cursor:pointer;min-width:0" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, meta)}
       ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? 'Tu: ' : ''}${esc(resumoMensagem(ultima))}</div>` : ''}</div>
+      ${naoLidas ? `<span class="sinal-novo">${naoLidas}</span>` : ''}
       ${ultima ? `<button class="btn-lixo" style="flex:none" title="Apagar conversa" aria-label="Apagar conversa" onclick="apagarConversa('${m.id}')">${ICO_LIXO}</button>` : ''}</div>`;
   }).join('') || (novaConversa
     ? '<div class="cartao vazio"><b>Ainda não há outros membros aprovados</b>Quando a direção aprovar novos irmãos, eles aparecem aqui.</div>'
@@ -1401,7 +1405,7 @@ function vAlertas() {
     // fica lido quando esse alerta e aberto.
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}${(() => { const mem = dados.membros.find(m => m.nome === alertaAberto); return mem ? selo(mem) : ''; })()}</h2>` +
-      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(n.texto)}
+      (lista.map(n => `<div class="cartao ${n.lida ? '' : 'nao-lido'}" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(n.texto)}
         <div class="meta">${tempoRelativo(n.criadoEm)}${n.lida ? '' : ' · novo'}</div></div>
         <button class="btn-lixo" style="flex:none" title="Apagar alerta" aria-label="Apagar alerta" onclick="event.stopPropagation();apagarAlerta('${n.id}')">${ICO_LIXO}</button></div></div>`).join('')
         || '<p class="meta">Sem alertas desta origem.</p>');
@@ -1414,9 +1418,9 @@ function vAlertas() {
   $('#app').innerHTML = `<h2>Alertas</h2>
     <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button>` +
     (Object.keys(grupos).map(o => { const mem = dados.membros.find(m => m.nome === o);
-      return `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
-      ${mem ? cabecalhoMembro(mem, (grupos[o].novas ? grupos[o].novas + ' nova(s) · ' : '') + grupos[o].total + ' alerta(s) — toca para ver')
-            : `<b>${esc(o)}</b><div class="meta">${grupos[o].total} alerta(s) — toca para ver</div>`}</div>`; }).join('')
+      return `<div class="cartao ${grupos[o].novas ? 'nao-lido' : ''}" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="flex:1;min-width:0">${mem ? cabecalhoMembro(mem, (grupos[o].novas ? grupos[o].novas + ' nova(s) · ' : '') + grupos[o].total + ' alerta(s) — toca para ver')
+            : `<b>${esc(o)}</b><div class="meta">${grupos[o].total} alerta(s) — toca para ver</div>`}</div>${grupos[o].novas ? `<span class="sinal-novo">${grupos[o].novas}</span>` : ''}</div></div>`; }).join('')
       || '<div class="cartao vazio"><b>Sem alertas</b>Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.</div>');
 }
 function abrirAlerta(id, tipo, refId) {
