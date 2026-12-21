@@ -1135,7 +1135,7 @@ function vMensagens() {
           <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
           <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
           <span class="hora">${tempoRelativo(m.criadoEm)}</span>
-          ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffd9f7' : 'rgba(255,255,255,.65)'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
+          ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffffff' : 'rgba(255,255,255,.45)'};font-weight:${m.lida ? '700' : '400'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
           <button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       ${respostaA ? `<div class="citada" style="margin-top:8px"><b>${esc(respostaA.nome)}</b><br>${esc(respostaA.texto)} <button class="btn-mini" onclick="respostaA=null;desenhar()">×</button></div>` : ''}
       ${fotoMensagem ? `<div class="previa-foto"><img src="${fotoMensagem}" alt="Foto escolhida"><button title="Remover foto" aria-label="Remover foto" onclick="fotoMensagem='';desenhar()">${ICO_X}</button></div>` : ''}
