@@ -1244,7 +1244,7 @@ function vMensagens() {
         ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="auto" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
-          <button class="btn-mini ${m.meuAmem ? 'ativo' : ''}" title="Amém" onclick="amemMensagem('${m.id}')">Amém${m.amens ? ' (' + m.amens + ')' : ''}</button>
+          <span style="position:relative"><button class="btn-mini ${m.minhaReacaoMsg ? 'ativo' : ''}" title="${traduzirTexto('Reações')}" onclick="abrirReacoesMensagem('${m.id}')">${(m.reacoesMsg && m.reacoesMsg.length) ? m.reacoesMsg.map(t => (REACOES.find(r => r[0] === t) || REACOES[0])[1]).join(' ') : rotuloReacao(null)}</button><span id="reacoes-msg-${m.id}"></span></span>
           <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
           <span class="hora">${tempoRelativo(m.criadoEm)}</span>
           ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffffff' : 'rgba(255,255,255,.45)'};font-weight:${m.lida ? '700' : '400'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
@@ -1312,12 +1312,34 @@ function responderMensagem(id) {
   desenhar();
   const el = $('#nova-msg'); if (el) el.focus();
 }
-async function amemMensagem(id) {
+function abrirReacoesMensagem(id) {
+  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
+  const alvo = document.getElementById('reacoes-msg-' + id); if (!alvo) return;
+  const m = dados.mensagens.find(x => x.id === id);
+  const fila = document.createElement('div'); fila.className = 'fila-reacoes';
+  fila.style.cssText = 'position:absolute;left:0;bottom:34px;z-index:30;display:flex;gap:2px;background:#fff;border:1px solid #e3cbe0;border-radius:999px;padding:6px 10px;box-shadow:0 8px 24px rgba(108,28,101,.25);max-width:92vw;overflow-x:auto';
+  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" onclick="reagirMensagem('${id}','${r[0]}')" style="border:0;background:${m && m.minhaReacaoMsg === r[0] ? '#f7eef6' : 'transparent'};border-radius:50%;font-size:26px;padding:3px 5px;cursor:pointer;line-height:1">${r[1]}</button>`).join('');
+  alvo.appendChild(fila);
+  setTimeout(() => document.addEventListener('click', function fechar(e) {
+    if (!fila.contains(e.target)) { fila.remove(); document.removeEventListener('click', fechar); }
+  }), 50);
+}
+async function reagirMensagem(id, tipo) {
   if (String(id).startsWith('temp')) return;
   const m = dados.mensagens.find(x => x.id === id); if (!m) return;
-  m.meuAmem = !m.meuAmem; m.amens = (m.amens || 0) + (m.meuAmem ? 1 : -1); desenhar();
-  const d = await api('amemMensagem', { mensagemId: id });
-  if (!d.ok) { m.meuAmem = !m.meuAmem; m.amens += m.meuAmem ? 1 : -1; desenhar(); avisar(d.erro); }
+  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
+  m.reacoesMsg = m.reacoesMsg || [];
+  if (m.minhaReacaoMsg === tipo) {
+    m.reacoesMsg.splice(m.reacoesMsg.indexOf(tipo), 1);
+    m.minhaReacaoMsg = null; m.meuAmem = false; m.amens--;
+  } else {
+    if (m.minhaReacaoMsg) m.reacoesMsg[m.reacoesMsg.indexOf(m.minhaReacaoMsg)] = tipo;
+    else { m.reacoesMsg.push(tipo); m.amens++; }
+    m.minhaReacaoMsg = tipo; m.meuAmem = true;
+  }
+  desenhar();
+  const d = await api('amemMensagem', { mensagemId: id, tipo });
+  if (!d.ok) { avisar(d.erro); recarregar(true); }
 }
 async function escolherFotoMensagem(input) {
   const f = input.files[0]; input.value = ''; if (!f) return;
