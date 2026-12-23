@@ -401,6 +401,31 @@ function imagensConhecidas() {
   for (const id in memoriaImagens) if (memoriaImagens[id].v) o[id] = memoriaImagens[id].v;
   return o;
 }
+// 23: imagens/áudios de mensagens e imagens de eventos já
+// conhecidos também não são reenviados pelo servidor.
+const memoriaMidias = {};
+function fundirMidia(item, campoVersao, campos) {
+  if (!item || !item.id) return;
+  const versao = item[campoVersao];
+  const temConteudo = campos.some(c => item[c]);
+  if (temConteudo) {
+    if (versao) {
+      memoriaMidias[item.id] = { v: versao };
+      campos.forEach(c => memoriaMidias[item.id][c] = item[c] || '');
+    }
+    return;
+  }
+  const cache = memoriaMidias[item.id];
+  if (cache && versao && cache.v === versao)
+    campos.forEach(c => item[c] = cache[c] || '');
+  else if (cache && versao && cache.v !== versao)
+    delete memoriaMidias[item.id];
+}
+function midiasConhecidas() {
+  const o = {};
+  for (const id in memoriaMidias) if (memoriaMidias[id].v) o[id] = memoriaMidias[id].v;
+  return o;
+}
 
 // ---------- service worker e notificações do telemóvel ----------
 let registoSW = null;
@@ -520,13 +545,53 @@ async function atualizarManual(btn) {
 }
 let ultimoEstado = '';
 let aRecarregar = false;
+let versaoEstado = null;
+// 23: verificação leve — pede só a versão (poucos bytes) e só
+// busca o estado completo quando algo mudou no servidor.
+// «A escrever…» e online vêm na resposta leve, sem tráfego pesado.
+let aVerificarVersao = false;
+async function verificarVersao() {
+  if (aVerificarVersao || aRecarregar || !token || !dados || document.hidden) return;
+  // A escrever: não atualiza por cima, como antes.
+  const ativo = document.activeElement;
+  if (ativo && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')
+      && ativo.value) return;
+  aVerificarVersao = true;
+  try {
+    const d = await api('versao');
+    if (!d.ok) {
+      if (d.erro && (d.erro.indexOf('Sessão expirada') === 0
+          || d.erro.indexOf('Ação desconhecida') === 0)) recarregar();
+      return;
+    }
+    if (typeof d.versao !== 'number' || versaoEstado === null
+        || d.versao !== versaoEstado) { await recarregar(); return; }
+    let mudou = false;
+    const digitando = d.digitando || [];
+    if (JSON.stringify(digitando) !== JSON.stringify(dados.digitando || [])) {
+      dados.digitando = digitando; mudou = true;
+    }
+    const online = new Set(d.online || []);
+    dados.membros.forEach(m => {
+      const agoraOnline = online.has(m.id);
+      if (!!m.online !== agoraOnline) { m.online = agoraOnline; mudou = true; }
+    });
+    if (mudou) {
+      const audioATocar = [...document.querySelectorAll('.voz audio')]
+        .some(a => !a.paused && !a.ended);
+      if (!(typeof gravando !== 'undefined' && gravando) && !audioATocar
+          && !document.querySelector('.jmut-sobreposicao')) desenhar();
+    }
+  } finally { aVerificarVersao = false; }
+}
 async function recarregar(forcar) {
   if (aRecarregar && !forcar) return;
   aRecarregar = true;
   try {
     const anterior = dados;
     const d = await api('estado', { fotosConhecidas: fotosConhecidas(),
-                                    imagensConhecidas: imagensConhecidas() });
+                                    imagensConhecidas: imagensConhecidas(),
+                                    midiasConhecidas: midiasConhecidas() });
     if (!d.ok) {
       // Só sessão expirada deita fora; falha de rede mantém a sessão.
       if (d.erro && d.erro.indexOf('Sessão expirada') === 0) {
@@ -534,8 +599,15 @@ async function recarregar(forcar) {
       } else if (!anterior) telaEntrada();
       return;
     }
-    fundirFoto(d.eu); d.membros.forEach(fundirFoto); guardarCacheFotos();
+    if (typeof d.versao === 'number') versaoEstado = d.versao;
+    fundirFoto(d.eu); d.membros.forEach(fundirFoto);
+    (d.pendentes || []).forEach(fundirFoto); guardarCacheFotos();
     d.publicacoes.forEach(fundirImagem);
+    d.mensagens.forEach(m => fundirMidia(m, 'midiaVersao', ['imagem', 'audio']));
+    (d.eventos || []).forEach(e => fundirMidia(e, 'imagemVersao', ['imagem']));
+    const idsMidias = new Set([...d.mensagens.map(m => m.id),
+                               ...(d.eventos || []).map(e => e.id)]);
+    for (const id in memoriaMidias) if (!idsMidias.has(id)) delete memoriaMidias[id];
     const idsPosts = new Set(d.publicacoes.map(p => p.id));
     for (const id in memoriaImagens) if (!idsPosts.has(id)) delete memoriaImagens[id];
     // Notificação local quando chega algo novo em segundo plano.
@@ -2163,18 +2235,15 @@ if (paramRecuperar) {
 } else telaEntrada();
 let ultimaAtualizacao = 0;
 setInterval(() => {
-  if (!token || !dados) return;
+  if (!token || !dados || document.hidden) return;
   const intervalo = (typeof conversaCom !== 'undefined' && conversaCom) ? 5000 : 12000;
   if (Date.now() - ultimaAtualizacao < intervalo) return;
   ultimaAtualizacao = Date.now();
-  const ativo = document.activeElement;
-  // A escrever: não redesenha por cima (os textos também ficam
-  // preservados no desenhar). Em segundo plano continua a
-  // verificar para poder avisar com notificação local.
-  if (!document.hidden && ativo
-      && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')
-      && ativo.value) return;
-  recarregar();
+  // 23: em vez do estado completo, só a verificação leve de
+  // versão; o estado completo só vem quando algo mudou. Com a
+  // página oculta não há pedidos (os avisos chegam por push e,
+  // ao voltar, a rede atualiza de imediato).
+  verificarVersao();
 }, 1000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && token && dados) recarregar();
