@@ -1818,7 +1818,7 @@ function vPerfilPublico() {
       <div class="meta">${tempoRelativo(p.criadoEm)}</div>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
       ${imagemPost(p)}
-      <div class="acoes" style="align-items:center"><span class="meta">Amém (${p.amens})</span>
+      <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${p.id}')">${resumoReacoes(p)}</div><div class="acoes" style="align-items:center;position:relative"><button class="btn ${p.minhaReacao ? '' : 'sec'} peq" onclick="abrirReacoes('${p.id}')">${rotuloReacao(p.minhaReacao)} (${p.amens})</button><span id="reacoes-${p.id}"></span>
       ${(p.membroId === dados.eu.id || (souAdmin() && podeModerarAutor(p.membroId))) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${p.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
       || '<div class="cartao vazio"><b>Sem publicações</b>Este irmão ainda não publicou no mural.</div>');
 }
