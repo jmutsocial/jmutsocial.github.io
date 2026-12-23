@@ -593,8 +593,8 @@ function selo(m) {
 }
 function avatar(m, grande) {
   const foto = m.foto
-    ? `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" onclick="event.stopPropagation();verFoto('${m.id}')">`
-    : `<div class="avatar ${grande ? 'grande' : ''}">${esc((m.nome || '?')[0].toUpperCase())}</div>`;
+    ? `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" style="cursor:pointer" onclick="event.stopPropagation();${grande ? `verFoto('${m.id}')` : `abrirPerfil('${m.id}')`}">`
+    : `<div class="avatar ${grande ? 'grande' : ''}" style="cursor:pointer" onclick="event.stopPropagation();abrirPerfil('${m.id}')">${esc((m.nome || '?')[0].toUpperCase())}</div>`;
   if (!m.online) return foto;
   const d = grande ? 18 : 13;
   return `<span style="position:relative;display:inline-flex;flex:none">${foto}<span title="online" style="position:absolute;right:0;bottom:0;width:${d}px;height:${d}px;border-radius:50%;background:#22c55e;border:2.5px solid #fff"></span></span>`;
@@ -808,7 +808,7 @@ function cartaoAniversarios() {
   const lista = dados.membros.filter(m => m.aniversarioDia === mmdd);
   if (!lista.length) return '';
   return `<div class="versiculo"><div class="rotulo">${tr('aniversariantes').toUpperCase()}</div>`
-    + lista.map(m => `<p style="margin:6px 0"><b>${esc(m.nome)}</b>${m.igreja ? ' · ' + esc(m.igreja) : ''}</p>`).join('')
+    + lista.map(m => `<p style="margin:6px 0;cursor:pointer" onclick="abrirPerfil('${m.id}')"><b>${esc(m.nome)}</b>${selo(m)}${m.igreja ? ' · ' + esc(m.igreja) : ''}</p>`).join('')
     + '</div>';
 }
 function cartoesEnquetes() {
@@ -1076,7 +1076,7 @@ function quemReagiu(id) {
   const linhas = lista.map(r => {
     const m = (dados.membros || []).find(x => x.id === r.membroId) || {};
     const rec = REACOES.find(x => x[0] === r.tipo) || REACOES[0];
-    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f3e6f1">'
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f3e6f1;cursor:pointer" onclick="document.querySelectorAll(\'.jmut-sobreposicao\').forEach(e=>e.remove());abrirPerfil(\'' + r.membroId + '\')">'
       + avatar(m)
       + '<b style="flex:1;text-align:left">' + esc(r.nome) + selo(m) + '</b>'
       + '<span style="font-size:20px">' + rec[1] + '</span>'
@@ -1516,7 +1516,7 @@ function vAlertas() {
     // Abrir o grupo NAO marca nada como lido: cada alerta so
     // fica lido quando esse alerta e aberto.
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
-      <h2>${esc(alertaAberto)}${(() => { const mem = dados.membros.find(m => m.nome === alertaAberto); return mem ? selo(mem) : ''; })()}</h2>` +
+      <h2>${(() => { const mem = dados.membros.find(m => m.nome === alertaAberto); return mem ? `<span style="cursor:pointer" onclick="abrirPerfil('${mem.id}')">${esc(alertaAberto)}</span>` + selo(mem) : esc(alertaAberto); })()}</h2>` +
       (lista.map(n => `<div class="cartao ${n.lida ? '' : 'nao-lido'}" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(textoAlerta(n))}
         <div class="meta">${tempoRelativo(n.criadoEm)}${n.lida ? '' : ' · novo'}</div></div>
         <button class="btn-lixo" style="flex:none" title="Apagar alerta" aria-label="Apagar alerta" onclick="event.stopPropagation();apagarAlerta('${n.id}')">${ICO_LIXO}</button></div></div>`).join('')
@@ -1828,7 +1828,7 @@ function vDirecao() {
   $('#app').innerHTML = `<h2>Direção</h2>
     <button class="btn" onclick="preview=true;$('#faixaPreview').classList.remove('oculto');vista='mural';desenhar()">Ver como utilizador normal</button>
     <h3>Contas pendentes (${dados.pendentes.length})</h3>` +
-    (dados.pendentes.map(m => `<div class="cartao"><b>${esc(m.nome)}</b><div class="meta">${esc(m.email || '')} ·
+    (dados.pendentes.map(m => `<div class="cartao"><b style="cursor:pointer" onclick="abrirPerfil('${m.id}')">${esc(m.nome)}</b><div class="meta">${esc(m.email || '')} ·
       ${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}</div>
       <div class="acoes">${(!m.superAdmin || souDirecao()) ? `<button class="btn peq" onclick="decidirConta('${m.id}',true,this)">Aprovar</button>` : ''}
       ${!contaProtegida(m) ? `<button class="btn sec peq" onclick="decidirConta('${m.id}',false,this)">Recusar</button>` : ''}</div></div>`).join('')
@@ -1870,7 +1870,7 @@ function vDirecao() {
     '<div class="acoes"><button class="btn" onclick="citacaoAdicionar(this)">Acrescentar citação</button></div>' +
     '<p class="meta">Alternam com o versículo do dia no Mural.</p></div>' +
     ((dados.citacoes || []).map(c => `<div class="cartao"><p>${esc(c.texto)}</p><div class="meta">Irmão Branham${c.fonte ? ' · ' + esc(c.fonte) : ''}</div><div class="acoes"><button class="btn sec peq" onclick="citacaoRemover('${c.id}',this)">Remover</button></div></div>`).join('')) +
-    '<h3>Contas suspensas</h3>' + ((dados.suspensos || []).map(m => `<div class="cartao"><b>${esc(m.nome)}</b>${m.superAdmin ? ` <span class="meta">· ${tr('superAdmin')}</span>` : ''}
+    '<h3>Contas suspensas</h3>' + ((dados.suspensos || []).map(m => `<div class="cartao"><b style="cursor:pointer" onclick="abrirPerfil('${m.id}')">${esc(m.nome)}</b>${m.superAdmin ? ` <span class="meta">· ${tr('superAdmin')}</span>` : ''}
       <div class="meta">${esc(m.email || '')} · ${m.suspensoAte ? (idioma === 'fr' ? 'suspendu jusqu’au ' : idioma === 'en' ? 'suspended until ' : 'suspensa até ') + new Date(m.suspensoAte).toLocaleDateString(idioma === 'fr' ? 'fr-FR' : idioma === 'en' ? 'en-GB' : 'pt-PT') : (idioma === 'fr' ? 'suspension indéterminée' : idioma === 'en' ? 'indefinite suspension' : 'suspensão por tempo indeterminado')}${m.motivo ? ' · ' + esc(m.motivo) : ''}</div>
       ${(!m.superAdmin || souDirecao()) ? `<div class="acoes"><button class="btn peq" onclick="reativarConta('${m.id}',this)">Reativar</button>
       <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button></div>` : ''}</div>`).join('')
