@@ -604,7 +604,7 @@ function verFoto(id) { const m = membro(id); if (!m.foto) return;
 function cabecalhoMembro(m, extra = '') {
   return `<div class="cab">${avatar(m)}<div><span class="nome" onclick="event.stopPropagation();abrirPerfil('${m.id}')">${esc(m.nome)}</span>${selo(m)}<div class="meta">${extra}</div></div></div>`;
 }
-function abrirPerfil(id) { perfilDe = id; vista = 'perfilPublico'; desenhar(); }
+function abrirPerfil(id) { document.querySelectorAll('.jmut-sobreposicao').forEach(e => e.remove()); perfilDe = id; vista = 'perfilPublico'; desenhar(); }
 
 // Destino da notificação: abre exatamente onde ela nasceu.
 function irParaDestino(urlDestino) {
