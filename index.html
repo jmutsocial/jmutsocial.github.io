@@ -152,6 +152,12 @@ label.meta{display:block;margin:12px 0}
 .chip.ativa{background:var(--roxo);border-color:var(--roxo);color:#fff}
 body.escuro .chip{background:#2a1a2e}
 body.escuro .chip.ativa{background:var(--roxo);color:#fff}
+.fundo-reacoes{position:fixed;inset:0;z-index:98;background:rgba(43,10,40,.38);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;animation:reacoes-fundo .18s ease}
+.fila-reacoes{display:flex;gap:1px;background:#fff;border:1px solid #e3cbe0;border-radius:999px;padding:8px 10px;box-shadow:0 14px 40px rgba(43,10,40,.35);max-width:100%;animation:reacoes-entrar .2s ease}
+.fila-reacoes button{border:0;border-radius:50%;font-size:min(26px,6.4vw);padding:3px 4px;cursor:pointer;line-height:1;flex:none}
+@keyframes reacoes-fundo{from{opacity:0}to{opacity:1}}
+@keyframes reacoes-entrar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+body.escuro .fila-reacoes{background:#2a1a2e;border-color:#4a2547}
 </style>
 </head>
 <body>
@@ -1129,21 +1135,25 @@ function resumoReacoes(post) {
   const r = post.reacoes || {}; const partes = REACOES.filter(x => r[x[0]]).map(x => x[1] + ' ' + r[x[0]]);
   return partes.length ? partes.join('  ') : '';
 }
-function abrirReacoes(id) {
-  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
-  const alvo = document.getElementById('reacoes-' + id); if (!alvo) return;
-  const post = dados.publicacoes.find(p => p.id === id);
+function fecharReacoes() { document.querySelectorAll('.fundo-reacoes').forEach(e => e.remove()); }
+function mostrarBarraReacoes(selecionada, aoEscolher) {
+  fecharReacoes();
+  const fundo = document.createElement('div');
+  fundo.className = 'jmut-sobreposicao fundo-reacoes';
   const fila = document.createElement('div'); fila.className = 'fila-reacoes';
-  fila.style.cssText = 'position:absolute;left:0;bottom:44px;z-index:30;display:flex;gap:2px;background:#fff;border:1px solid #e3cbe0;border-radius:999px;padding:6px 10px;box-shadow:0 8px 24px rgba(108,28,101,.25);max-width:92vw;overflow-x:auto';
-  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" onclick="reagir('${id}','${r[0]}')" style="border:0;background:${post && post.minhaReacao === r[0] ? '#f7eef6' : 'transparent'};border-radius:50%;font-size:26px;padding:3px 5px;cursor:pointer;line-height:1">${r[1]}</button>`).join('');
-  alvo.appendChild(fila);
-  setTimeout(() => document.addEventListener('click', function fechar(e) {
-    if (!fila.contains(e.target)) { fila.remove(); document.removeEventListener('click', fechar); }
-  }), 50);
+  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" data-tipo="${r[0]}" style="background:${selecionada === r[0] ? '#f7eef6' : 'transparent'}">${r[1]}</button>`).join('');
+  fila.querySelectorAll('button').forEach(b => b.onclick = () => { fecharReacoes(); aoEscolher(b.dataset.tipo); });
+  fundo.appendChild(fila);
+  fundo.onclick = e => { if (e.target === fundo) fecharReacoes(); };
+  document.body.appendChild(fundo);
+}
+function abrirReacoes(id) {
+  const post = dados.publicacoes.find(p => p.id === id);
+  mostrarBarraReacoes(post ? post.minhaReacao : null, tipo => reagir(id, tipo));
 }
 async function reagir(id, tipo) {
   const post = dados.publicacoes.find(p => p.id === id); if (!post) return;
-  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
+  fecharReacoes();
   post.reacoes = post.reacoes || {};
   if (post.minhaReacao === tipo) { post.reacoes[tipo]--; post.amens--; post.minhaReacao = null; post.meuAmem = false; }
   else {
@@ -1313,21 +1323,13 @@ function responderMensagem(id) {
   const el = $('#nova-msg'); if (el) el.focus();
 }
 function abrirReacoesMensagem(id) {
-  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
-  const alvo = document.getElementById('reacoes-msg-' + id); if (!alvo) return;
   const m = dados.mensagens.find(x => x.id === id);
-  const fila = document.createElement('div'); fila.className = 'fila-reacoes';
-  fila.style.cssText = 'position:absolute;left:0;bottom:34px;z-index:30;display:flex;gap:2px;background:#fff;border:1px solid #e3cbe0;border-radius:999px;padding:6px 10px;box-shadow:0 8px 24px rgba(108,28,101,.25);max-width:92vw;overflow-x:auto';
-  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" onclick="reagirMensagem('${id}','${r[0]}')" style="border:0;background:${m && m.minhaReacaoMsg === r[0] ? '#f7eef6' : 'transparent'};border-radius:50%;font-size:26px;padding:3px 5px;cursor:pointer;line-height:1">${r[1]}</button>`).join('');
-  alvo.appendChild(fila);
-  setTimeout(() => document.addEventListener('click', function fechar(e) {
-    if (!fila.contains(e.target)) { fila.remove(); document.removeEventListener('click', fechar); }
-  }), 50);
+  mostrarBarraReacoes(m ? m.minhaReacaoMsg : null, tipo => reagirMensagem(id, tipo));
 }
 async function reagirMensagem(id, tipo) {
   if (String(id).startsWith('temp')) return;
   const m = dados.mensagens.find(x => x.id === id); if (!m) return;
-  document.querySelectorAll('.fila-reacoes').forEach(e => e.remove());
+  fecharReacoes();
   m.reacoesMsg = m.reacoesMsg || [];
   if (m.minhaReacaoMsg === tipo) {
     m.reacoesMsg.splice(m.reacoesMsg.indexOf(tipo), 1);
