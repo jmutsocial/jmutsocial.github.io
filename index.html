@@ -153,11 +153,14 @@ label.meta{display:block;margin:12px 0}
 body.escuro .chip{background:#2a1a2e}
 body.escuro .chip.ativa{background:var(--roxo);color:#fff}
 .fundo-reacoes{position:fixed;inset:0;z-index:98;background:rgba(43,10,40,.38);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;animation:reacoes-fundo .18s ease}
-.fila-reacoes{display:flex;gap:1px;background:#fff;border:1px solid #e3cbe0;border-radius:999px;padding:8px 10px;box-shadow:0 14px 40px rgba(43,10,40,.35);max-width:100%;animation:reacoes-entrar .2s ease}
-.fila-reacoes button{border:0;border-radius:50%;font-size:min(26px,6.4vw);padding:3px 4px;cursor:pointer;line-height:1;flex:none}
+.fila-reacoes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#fff;border:1px solid #e3cbe0;border-radius:24px;padding:14px;box-shadow:0 14px 40px rgba(43,10,40,.35);width:min(430px,94vw);box-sizing:border-box;animation:reacoes-entrar .2s ease}
+.fila-reacoes button{border:0;border-radius:16px;padding:8px 2px 6px;cursor:pointer;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:Poppins,sans-serif}
+.fila-reacoes .reacao-icone{font-size:28px;line-height:1}
+.fila-reacoes .reacao-nome{font-size:11px;color:#4a2547;text-align:center}
 @keyframes reacoes-fundo{from{opacity:0}to{opacity:1}}
 @keyframes reacoes-entrar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 body.escuro .fila-reacoes{background:#2a1a2e;border-color:#4a2547}
+body.escuro .fila-reacoes .reacao-nome{color:#e8d5e6}
 </style>
 </head>
 <body>
@@ -1141,7 +1144,7 @@ function mostrarBarraReacoes(selecionada, aoEscolher) {
   const fundo = document.createElement('div');
   fundo.className = 'jmut-sobreposicao fundo-reacoes';
   const fila = document.createElement('div'); fila.className = 'fila-reacoes';
-  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" data-tipo="${r[0]}" style="background:${selecionada === r[0] ? '#f7eef6' : 'transparent'}">${r[1]}</button>`).join('');
+  fila.innerHTML = REACOES.map(r => `<button title="${traduzirTexto(r[2])}" aria-label="${traduzirTexto(r[2])}" data-tipo="${r[0]}" style="background:${selecionada === r[0] ? '#f7eef6' : 'transparent'}"><span class="reacao-icone">${r[1]}</span><span class="reacao-nome">${traduzirTexto(r[2])}</span></button>`).join('');
   fila.querySelectorAll('button').forEach(b => b.onclick = () => { fecharReacoes(); aoEscolher(b.dataset.tipo); });
   fundo.appendChild(fila);
   fundo.onclick = e => { if (e.target === fundo) fecharReacoes(); };
@@ -2274,6 +2277,37 @@ document.addEventListener('visibilitychange', () => {
 });
 
 
+// Com qualquer overlay aberto (reações, janelas JMUT, recorte):
+// a página atrás não rola nem troca de secção por swipe.
+(function(){
+  let overflowAnterior = null;
+  function sincronizarBloqueio(){
+    const aberto = !!document.querySelector('.jmut-sobreposicao');
+    if (aberto && overflowAnterior === null) {
+      overflowAnterior = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    } else if (!aberto && overflowAnterior !== null) {
+      document.body.style.overflow = overflowAnterior;
+      document.documentElement.style.overflow = '';
+      overflowAnterior = null;
+    }
+  }
+  new MutationObserver(sincronizarBloqueio)
+    .observe(document.body, { childList: true });
+  document.addEventListener('touchmove', e => {
+    if (!document.querySelector('.jmut-sobreposicao')) return;
+    // permite rolar listas internas do próprio overlay (ex.: quem reagiu)
+    let el = e.target;
+    while (el && el !== document.body) {
+      if (el.scrollHeight > el.clientHeight + 4 &&
+          /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+      el = el.parentElement;
+    }
+    e.preventDefault();
+  }, { passive: false });
+})();
+
 // Deslizar lateral entre abas principais (dinâmico, sem brigar
 // com puxar-para-atualizar, corte de foto, escrita ou voz)
 (function(){
@@ -2281,7 +2315,7 @@ document.addEventListener('visibilitychange', () => {
   let x0 = null, y0 = null;
   document.addEventListener('touchstart', e => {
     const alvo = e.target;
-    if (!dados || conversaCom || document.querySelector('.janela-fundo')) { x0 = null; return; }
+    if (!dados || conversaCom || document.querySelector('.janela-fundo') || document.querySelector('.jmut-sobreposicao')) { x0 = null; return; }
     if (alvo.closest('input,textarea,select,.crop,.voz,img')) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
   }, { passive: true });
@@ -2316,7 +2350,7 @@ document.addEventListener('visibilitychange', () => {
   ind.id='ptr'; ind.innerHTML='<div class="spin"></div>';
   ind.style.cssText='position:fixed;top:0;left:50%;transform:translate(-50%,-60px);background:#fff;padding:9px;border-radius:50%;box-shadow:0 3px 14px rgba(0,0,0,.18);z-index:30;transition:transform .2s;pointer-events:none;display:flex';
   document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(ind));
-  document.addEventListener('touchstart',e=>{ if(window.scrollY<=0) inicioY=e.touches[0].clientY; },{passive:true});
+  document.addEventListener('touchstart',e=>{ if(window.scrollY<=0 && !document.querySelector('.jmut-sobreposicao')) inicioY=e.touches[0].clientY; },{passive:true});
   document.addEventListener('touchmove',e=>{
     if(inicioY===null||window.scrollY>0) return;
     const dy=e.touches[0].clientY-inicioY;
