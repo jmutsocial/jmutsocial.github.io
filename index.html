@@ -161,6 +161,12 @@ body.escuro .chip.ativa{background:var(--roxo);color:#fff}
 @keyframes reacoes-entrar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 body.escuro .fila-reacoes{background:#2a1a2e;border-color:#4a2547}
 body.escuro .fila-reacoes .reacao-nome{color:#e8d5e6}
+.btn-reacao{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#6C1C65;border:1.5px solid #6C1C65;border-radius:999px;padding:6px 14px;font-family:Poppins,sans-serif;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;white-space:nowrap}
+.btn-reacao.ativo{background:#f7eef6}
+.btn-reacao:active{background:#f7eef6}
+.rodape-msg .btn-reacao{margin-right:6px;padding:5px 12px;font-size:12.5px}
+body.escuro .btn-reacao{background:#2a1a2e;color:#e8bfe2;border-color:#c98ac2}
+body.escuro .btn-reacao.ativo,body.escuro .btn-reacao:active{background:#4a2547;color:#f2d7ef}
 </style>
 </head>
 <body>
@@ -991,7 +997,7 @@ function vMural() {
         ${imagemPost(post)}
         ${meu && post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${post.id}')">${resumoReacoes(post)}</div>
-        <div class="acoes" style="align-items:center;position:relative"><button class="btn ${post.minhaReacao ? '' : 'sec'} peq" onclick="abrirReacoes('${post.id}')">${rotuloReacao(post.minhaReacao)} (${post.amens})</button><span id="reacoes-${post.id}"></span>
+        <div class="acoes" style="align-items:center;position:relative"><button class="btn-reacao ${post.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${post.id}')">${rotuloReacao(post.minhaReacao)} (${post.amens})</button><span id="reacoes-${post.id}"></span>
         ${souAdmin() && podeModerarAutor(post.membroId) && !String(post.id).startsWith('temp') ? `<button class="btn sec peq" onclick="fixarPublicacao('${post.id}',${!post.fixada})">${post.fixada ? 'Desfixar' : 'Fixar'}</button>` : ''}
         ${!meu && !String(post.id).startsWith('temp') ? `<button class="btn-mini" style="color:var(--cinza)" onclick="denunciar('publicacao','${post.id}')">${tr('denunciar')}</button>` : ''}
         ${(meu || (souAdmin() && podeModerarAutor(post.membroId))) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
@@ -1257,7 +1263,7 @@ function vMensagens() {
         ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="auto" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
-          <span style="position:relative"><button class="btn-mini ${m.minhaReacaoMsg ? 'ativo' : ''}" title="${traduzirTexto('Reações')}" onclick="abrirReacoesMensagem('${m.id}')">${(m.reacoesMsg && m.reacoesMsg.length) ? m.reacoesMsg.map(t => (REACOES.find(r => r[0] === t) || REACOES[0])[1]).join(' ') : rotuloReacao(null)}</button><span id="reacoes-msg-${m.id}"></span></span>
+          <span style="position:relative"><button class="btn-reacao ${m.minhaReacaoMsg ? 'ativo' : ''}" title="${traduzirTexto('Reações')}" onclick="abrirReacoesMensagem('${m.id}')">${rotuloReacao(m.minhaReacaoMsg)}${(m.reacoesMsg || []).filter(t => t !== m.minhaReacaoMsg).length ? ' · ' + m.reacoesMsg.filter(t => t !== m.minhaReacaoMsg).map(t => (REACOES.find(r => r[0] === t) || REACOES[0])[1]).join(' ') : ''}</button><span id="reacoes-msg-${m.id}"></span></span>
           <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
           <span class="hora">${tempoRelativo(m.criadoEm)}</span>
           ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffffff' : 'rgba(255,255,255,.45)'};font-weight:${m.lida ? '700' : '400'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
@@ -1932,7 +1938,7 @@ function vPerfilPublico() {
       <div class="meta">${tempoRelativo(p.criadoEm)}</div>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
       ${imagemPost(p)}
-      <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${p.id}')">${resumoReacoes(p)}</div><div class="acoes" style="align-items:center;position:relative"><button class="btn ${p.minhaReacao ? '' : 'sec'} peq" onclick="abrirReacoes('${p.id}')">${rotuloReacao(p.minhaReacao)} (${p.amens})</button><span id="reacoes-${p.id}"></span>
+      <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${p.id}')">${resumoReacoes(p)}</div><div class="acoes" style="align-items:center;position:relative"><button class="btn-reacao ${p.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${p.id}')">${rotuloReacao(p.minhaReacao)} (${p.amens})</button><span id="reacoes-${p.id}"></span>
       ${(p.membroId === dados.eu.id || (souAdmin() && podeModerarAutor(p.membroId))) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${p.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
       || '<div class="cartao vazio"><b>Sem publicações</b>Este irmão ainda não publicou no mural.</div>');
 }
