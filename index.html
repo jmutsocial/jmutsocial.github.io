@@ -36,14 +36,15 @@ button{font-family:inherit;cursor:pointer}button:disabled{opacity:.55;cursor:wai
 .btn.peq{padding:6px 10px;font-size:13px}
 input,textarea,select{width:100%;padding:11px;border:1px solid var(--borda);border-radius:10px;font-family:inherit;margin:5px 0}
 main{max-width:680px;margin:0 auto;padding:16px 14px 96px}
-.cartao{border:1px solid var(--borda);border-radius:14px;padding:14px;margin:12px 0;background:#fff}
-.cab{display:flex;align-items:center;gap:10px}
+.cartao{border:1px solid var(--borda);border-radius:14px;padding:14px;margin:12px 0;background:#fff;min-width:0;overflow-wrap:break-word}
+.cab{display:flex;align-items:center;gap:10px;min-width:0}.cab>div{min-width:0;overflow-wrap:break-word}
 .avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;cursor:pointer}
 .avatar.grande{width:110px;height:110px;font-size:38px}
 .nome{font-weight:600;cursor:pointer}
 .selo{display:inline-flex;vertical-align:-3px;margin-left:4px}
 .meta{color:var(--cinza);font-size:12px}
-.acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;min-width:0;max-width:100%}.acoes>*{min-width:0;max-width:100%}.acoes .btn{white-space:normal;overflow-wrap:break-word}
+.acoes-linha{flex-wrap:nowrap;gap:4px}.acoes-linha>*{flex:none}.acoes-linha .btn-reacao,.acoes-linha .btn-partilhar{flex:0 1 auto}.acoes-linha .btn,.acoes-linha .btn-mini{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acoes-linha .btn.sec.peq{padding:2px 5px;font-size:11px;border-radius:999px;min-height:26px}.acoes-linha .btn-mini{font-size:11px;padding:2px 1px;min-height:26px}.acoes-linha .btn-editar,.acoes-linha .btn-lixo{width:22px;height:26px;min-width:22px}.acoes-linha .btn-editar svg,.acoes-linha .btn-lixo svg{width:14px;height:14px}
 nav.abas{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 14px rgba(108,28,101,.07)}
 nav.abas button{flex:1;background:none;border:0;padding:7px 2px 6px;font-size:11px;color:var(--cinza);position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
 nav.abas button .ico{display:flex;align-items:center;justify-content:center;width:46px;height:28px;border-radius:99px}
@@ -65,9 +66,9 @@ nav.abas button.ativa .ico svg{stroke:#6C1C65;fill:#6C1C65}
 #fotoTotal img{max-width:100%;max-height:100%}
 #fotoTotal button{position:absolute;top:14px;right:14px;font-size:26px;background:none;border:0;color:var(--roxo)}
 .faixa{background:var(--roxo);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
-.bolha{max-width:78%;padding:9px 12px;border-radius:14px;margin:6px 0;background:#f4eef3}
+.bolha{max-width:78%;min-width:0;padding:9px 12px;border-radius:14px;margin:6px 0;background:#f4eef3;overflow-wrap:break-word}
 .bolha.minha{margin-left:auto;background:var(--roxo);color:#fff}
-.linha-msg{display:flex;gap:8px}.linha-msg input{flex:1}
+.linha-msg{display:flex;gap:8px;min-width:0;max-width:100%}.linha-msg input{flex:1;min-width:0}.linha-msg .btn{flex:none}
 h2{color:var(--roxo)}
 .aviso{background:#faf3f9;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px}
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overscroll-behavior:none}input,textarea,select{font-size:16px}.btn-sec{display:block;width:100%;padding:13px;margin-top:10px;background:#fff;color:#6C1C65;border:2px solid #6C1C65;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.btn-sec:active{background:#f7eef6}
@@ -86,31 +87,31 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .previa-foto img{width:100%;border-radius:12px;display:block}
 .previa-foto button{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--roxo);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .previa-foto button svg{width:16px;height:16px;fill:none;stroke:#6C1C65;stroke-width:2;stroke-linecap:round}
-.btn-foto{display:inline-flex;align-items:center;gap:7px;background:#fff;color:var(--roxo);border:1.5px solid var(--roxo);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn-foto{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-width:0;background:#fff;color:var(--roxo);border:1.5px solid var(--roxo);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
 .btn-foto svg{width:19px;height:19px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .vazio{text-align:center;color:var(--cinza);padding:26px 16px}
 .vazio b{color:var(--roxo);display:block;margin-bottom:6px;font-size:16px}
 .bolha .hora{font-size:10px;opacity:.75;text-align:right;margin-top:3px}
-.btn-lixo{background:none;border:0;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle}
+.btn-lixo{background:none;border:0;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;width:32px;height:32px;min-width:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle}
 .btn-lixo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.bolha .rodape-msg{display:flex;align-items:center;justify-content:flex-end;gap:2px}
-.btn-lixo-msg{width:32px;height:32px;min-width:32px;border:0;background:none;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.bolha .rodape-msg{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:2px;min-width:0;max-width:100%;margin-top:2px}.bolha .rodape-msg>*{flex:none;min-width:0}.bolha .rodape-msg>*:first-child{flex:0 1 auto}.rodape-msg .hora{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}.rodape-msg .btn-mini{font-size:10.5px;padding:2px 1px;min-height:26px}.rodape-msg .ticks{font-size:10px;letter-spacing:-3px}.rodape-msg .btn-editar,.rodape-msg .btn-lixo-msg{width:22px;height:26px;min-width:22px}.rodape-msg .btn-editar svg,.rodape-msg .btn-lixo-msg svg{width:14px;height:14px}
+.btn-lixo-msg{width:32px;height:32px;min-width:32px;flex:none;border:0;background:none;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .btn-lixo-msg svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bolha.minha .btn-lixo-msg{color:#fff;opacity:.92}
 .foto-post-wrap{position:relative;margin-top:10px}
 .foto-post-wrap .foto-post{margin-top:0}
 .btn-lixo-foto{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--roxo);background:#fff;color:#6C1C65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .btn-lixo-foto svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.btn-editar{background:none;border:0;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle}
+.btn-editar{background:none;border:0;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;width:32px;height:32px;min-width:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle}
 .btn-editar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bolha.minha .btn-editar{color:#fff;opacity:.92}
 
 .bolha img.msg-foto{width:100%;max-width:260px;border-radius:10px;display:block;cursor:pointer;margin-bottom:4px}
-.voz{display:flex;align-items:center;gap:9px;width:210px;max-width:100%;padding:2px 0}
+.voz{display:flex;align-items:center;gap:9px;width:210px;max-width:100%;min-width:0;padding:2px 0}
 .voz-play{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .bolha.minha .voz-play{background:#fff;color:#6C1C65}
 .voz-play svg{width:15px;height:15px;fill:currentColor}
-.voz-onda{flex:1;display:flex;align-items:center;gap:2px;height:26px;overflow:hidden}
+.voz-onda{flex:1;min-width:0;display:flex;align-items:center;gap:2px;height:26px;overflow:hidden}
 .voz-onda i{flex:1;border-radius:99px;background:rgba(108,28,101,.28);min-width:2px}
 .bolha.minha .voz-onda i{background:rgba(255,255,255,.4)}
 .voz-onda i.feito{background:var(--roxo)}
@@ -126,9 +127,9 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .btn-gravando svg{fill:#fff!important;stroke:#fff!important}
 @keyframes anelPulsar{0%{box-shadow:0 0 0 0 rgba(108,28,101,.45)}70%{box-shadow:0 0 0 10px rgba(108,28,101,0)}100%{box-shadow:0 0 0 0 rgba(108,28,101,0)}}
 body.escuro .barra-gravacao{background:#2a1a2e}
-.citada{border-left:3px solid var(--roxo);background:rgba(108,28,101,.08);border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:13px}
+.citada{border-left:3px solid var(--roxo);background:rgba(108,28,101,.08);border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:13px;min-width:0;overflow-wrap:break-word}
 .bolha.minha .citada{background:rgba(255,255,255,.18);border-left-color:#fff}
-.btn-mini{background:none;border:0;color:inherit;opacity:.8;cursor:pointer;font-size:12px;padding:2px 5px;font-family:inherit}
+.btn-mini{background:none;border:0;color:inherit;opacity:.8;cursor:pointer;font-size:12px;padding:2px 5px;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .btn-mini.ativo{opacity:1;font-weight:700;color:var(--roxo)}
 .bolha.minha .btn-mini.ativo{color:#fff}
 .barra-enquete{height:10px;background:#f0e2ee;border-radius:99px;overflow:hidden;margin:4px 0 8px}
@@ -151,7 +152,7 @@ label.meta{display:block;margin:12px 0}
 .nao-lido .nome{font-weight:800}
 .sinal-novo{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#6C1C65;color:#fff;font-size:12px;font-weight:700;flex:none}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
-.chip{border:1.5px solid var(--borda);background:#fff;color:var(--cinza);border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+.chip{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--borda);background:#fff;color:var(--cinza);border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
 .chip.ativa{background:var(--roxo);border-color:var(--roxo);color:#fff}
 body.escuro .chip{background:#2a1a2e}
 body.escuro .chip.ativa{background:var(--roxo);color:#fff}
@@ -164,19 +165,25 @@ body.escuro .chip.ativa{background:var(--roxo);color:#fff}
 @keyframes reacoes-entrar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 body.escuro .fila-reacoes{background:#2a1a2e;border-color:#4a2547}
 body.escuro .fila-reacoes .reacao-nome{color:#e8d5e6}
-.btn-reacao{display:inline-flex;align-items:center;gap:4px;min-height:30px;background:#fff;color:#8a7a88;border:1px solid #d8ccd6;border-radius:999px;padding:2px 8px;font-family:Poppins,sans-serif;font-size:11.5px;font-weight:500;line-height:1.1;cursor:pointer;white-space:nowrap}
-.btn-reacao svg{width:12px;height:12px;flex:none}
+.btn-reacao{display:inline-flex;align-items:center;gap:3px;min-height:26px;max-width:100%;min-width:0;overflow:hidden;background:#fff;color:#8a7a88;border:1px solid #d8ccd6;border-radius:999px;padding:1px 7px;font-family:Poppins,sans-serif;font-size:11px;font-weight:500;line-height:1.1;cursor:pointer;white-space:nowrap}
+.btn-reacao svg{width:11px;height:11px;flex:none}
 .btn-reacao.ativo{background:#f7eef6;color:#6C1C65;border-color:#6C1C65;font-weight:600}
 .btn-reacao:active{background:#f7eef6}
-.rodape-msg .btn-reacao{margin-right:6px;padding:2px 7px;font-size:11px}
+.rodape-msg .btn-reacao{margin-right:1px;padding:1px 5px;font-size:10.5px}
 body.escuro .btn-reacao{background:#2a1a2e;color:#a893a6;border-color:#5a4358}
 body.escuro .btn-reacao.ativo{background:#4a2547;color:#f2d7ef;border-color:#c98ac2}
 body.escuro .btn-reacao:active{background:#4a2547}
-.btn-partilhar{display:inline-flex;align-items:center;gap:4px;min-height:30px;background:#fff;color:#6C1C65;border:1px solid #6C1C65;border-radius:999px;padding:2px 8px;font-family:Poppins,sans-serif;font-size:11.5px;font-weight:600;line-height:1.1;cursor:pointer;white-space:nowrap}
-.btn-partilhar svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn-partilhar{display:inline-flex;align-items:center;gap:3px;min-height:26px;max-width:100%;min-width:0;overflow:hidden;background:#fff;color:#6C1C65;border:1px solid #6C1C65;border-radius:999px;padding:1px 7px;font-family:Poppins,sans-serif;font-size:11px;font-weight:600;line-height:1.1;cursor:pointer;white-space:nowrap}
+.btn-partilhar svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .btn-partilhar:active{background:#f7eef6}
 body.escuro .btn-partilhar{background:#2a1a2e;color:#f2d7ef;border-color:#c98ac2}
-.marca-partilhado{font-size:11px;font-weight:600;opacity:.75;margin-bottom:4px}
+.marca-partilhado{font-size:11px;font-weight:600;opacity:.75;margin-bottom:4px;overflow-wrap:break-word}
+.rotulo-reacao,.rotulo-partilhar{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rotulo-reacao svg{vertical-align:-2px;margin-right:3px}
+/* Ecrãs estreitos: reduzir fonte/espaços e alargar ligeiramente o balão antes de qualquer quebra — linha única sempre */
+@media (max-width:430px){.bolha{max-width:92%;padding:8px 9px}.btn-reacao,.btn-partilhar{font-size:10.5px;padding:1px 6px}.rodape-msg .btn-reacao{font-size:10px;padding:1px 5px}.rodape-msg .btn-mini{font-size:10px}.rodape-msg .hora{font-size:9px}.acoes-linha{gap:3px}.acoes-linha .btn.sec.peq,.acoes-linha .btn-mini{font-size:10.5px}}
+@media (max-width:380px){.bolha{max-width:94%;padding:8px 8px}.btn-reacao,.btn-partilhar{font-size:10px;padding:1px 5px}.rodape-msg .btn-reacao{font-size:9.5px;padding:1px 5px}.rodape-msg .btn-mini{font-size:9.5px}.rodape-msg .hora{font-size:8.5px}.acoes-linha .btn.sec.peq,.acoes-linha .btn-mini{font-size:10px}}
+@media (max-width:340px){.bolha{max-width:95%;padding:8px 7px}.btn-reacao,.btn-partilhar{font-size:9.5px;padding:1px 5px;gap:2px}.rodape-msg .btn-reacao{font-size:9px;padding:1px 4px}.rodape-msg{gap:2px}.rodape-msg .btn-mini{font-size:9px;padding:2px 1px}.rodape-msg .hora{font-size:8px}.rodape-msg .btn-editar,.rodape-msg .btn-lixo-msg,.acoes-linha .btn-editar,.acoes-linha .btn-lixo{width:21px;height:24px;min-width:21px}.acoes-linha{gap:2px}.acoes-linha .btn.sec.peq,.acoes-linha .btn-mini{font-size:9.5px;padding:2px 3px}}
 </style>
 </head>
 <body>
@@ -1045,8 +1052,8 @@ function vMural() {
         ${imagemPost(post)}
         ${meu && post.imagemExpiraEm ? `<div class="meta expira" data-expira="${post.imagemExpiraEm}" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${post.id}')">${resumoReacoes(post)}</div>
-        <div class="acoes" style="align-items:center;position:relative"><button class="btn-reacao ${post.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${post.id}')">${rotuloReacao(post.minhaReacao)} (${post.amens})</button><span id="reacoes-${post.id}"></span>
-        ${!String(post.id).startsWith('temp') ? `<button class="btn-partilhar" onclick="abrirPartilhar('${post.id}')">${ICO_PARTILHAR}${traduzirTexto('Partilhar')}</button>` : ''}
+        <div class="acoes acoes-linha" style="align-items:center;position:relative"><button class="btn-reacao ${post.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${post.id}')"><span class="rotulo-reacao">${rotuloReacao(post.minhaReacao)} (${post.amens})</span></button><span id="reacoes-${post.id}"></span>
+        ${!String(post.id).startsWith('temp') ? `<button class="btn-partilhar" onclick="abrirPartilhar('${post.id}')">${ICO_PARTILHAR}<span class="rotulo-partilhar">${traduzirTexto('Partilhar')}</span></button>` : ''}
         ${souAdmin() && podeModerarAutor(post.membroId) && !String(post.id).startsWith('temp') ? `<button class="btn sec peq" onclick="fixarPublicacao('${post.id}',${!post.fixada})">${post.fixada ? 'Desfixar' : 'Fixar'}</button>` : ''}
         ${!meu && !String(post.id).startsWith('temp') ? `<button class="btn-mini" style="color:var(--cinza)" onclick="denunciar('publicacao','${post.id}')">${tr('denunciar')}</button>` : ''}
         ${meu && post.texto && dentroLimiteEdicao(post.criadoEm) && !String(post.id).startsWith('temp') ? `<button class="btn-editar" style="margin-left:auto" title="${traduzirTexto('Editar publicação')}" aria-label="${traduzirTexto('Editar publicação')}" onclick="editarPublicacao('${post.id}')">${ICO_LAPIS}</button>` : ''}
@@ -1418,10 +1425,10 @@ function vMensagens() {
         ${m.audio ? `<div class="voz"><button class="voz-play" title="Ouvir nota de voz" aria-label="Ouvir nota de voz" onclick="alternarAudio(this)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><div class="voz-onda">${Array.from({length:28},(_,i)=>`<i style="height:${8+Math.round(14*Math.abs(Math.sin(i*1.7)))}px"></i>`).join('')}</div><span class="voz-tempo">0:${String(m.audioDuracao || 0).padStart(2,'0')}</span><audio preload="auto" src="${m.audio}" ontimeupdate="audioAtualizou(this)" onplay="audioAtualizou(this)" onpause="audioAtualizou(this)" onended="audioAtualizou(this)" style="display:none"></audio></div>` : ''}
         ${m.texto ? esc(m.texto) : ''}
         <div class="rodape-msg">
-          <span style="position:relative"><button class="btn-reacao ${m.minhaReacaoMsg ? 'ativo' : ''}" title="${traduzirTexto('Reações')}" onclick="abrirReacoesMensagem('${m.id}')">${rotuloReacao(m.minhaReacaoMsg)}${(m.reacoesMsg || []).filter(t => t !== m.minhaReacaoMsg).length ? ' <span style="opacity:.75">· ' + m.reacoesMsg.filter(t => t !== m.minhaReacaoMsg).map(t => (REACOES.find(r => r[0] === t) || REACOES[0])[1]).join(' ') + '</span>' : ''}</button><span id="reacoes-msg-${m.id}"></span></span>
+          <span style="position:relative"><button class="btn-reacao ${m.minhaReacaoMsg ? 'ativo' : ''}" title="${traduzirTexto('Reações')}" onclick="abrirReacoesMensagem('${m.id}')"><span class="rotulo-reacao">${rotuloReacao(m.minhaReacaoMsg)}${(m.reacoesMsg || []).filter(t => t !== m.minhaReacaoMsg).length ? ' <span style="opacity:.75">· ' + m.reacoesMsg.filter(t => t !== m.minhaReacaoMsg).map(t => (REACOES.find(r => r[0] === t) || REACOES[0])[1]).join(' ') + '</span>' : ''}</span></button><span id="reacoes-msg-${m.id}"></span></span>
           <button class="btn-mini" title="Responder" onclick="responderMensagem('${m.id}')">Responder</button>
           <span class="hora">${m.editado ? traduzirTexto('editado') + ' · ' : ''}${tempoRelativo(m.criadoEm)}</span>
-          ${m.deId === dados.eu.id ? `<span title="${m.lida ? 'Lida' : 'Enviada'}" style="font-size:11px;letter-spacing:-3px;color:${m.lida ? '#ffffff' : 'rgba(255,255,255,.45)'};font-weight:${m.lida ? '700' : '400'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
+          ${m.deId === dados.eu.id ? `<span class="ticks" title="${m.lida ? 'Lida' : 'Enviada'}" style="color:${m.lida ? '#ffffff' : 'rgba(255,255,255,.45)'};font-weight:${m.lida ? '700' : '400'}">${m.lida ? '✓✓' : '✓'}</span>` : ''}
           ${m.deId === dados.eu.id && m.texto && dentroLimiteEdicao(m.criadoEm) && !String(m.id).startsWith('temp') ? `<button class="btn-editar" title="${traduzirTexto('Editar mensagem')}" aria-label="${traduzirTexto('Editar mensagem')}" onclick="editarMensagem('${m.id}')">${ICO_LAPIS}</button>` : ''}
           <button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       ${respostaA ? `<div class="citada" style="margin-top:8px"><b>${esc(respostaA.nome)}</b><br>${esc(respostaA.texto)} <button class="btn-mini" onclick="respostaA=null;desenhar()">×</button></div>` : ''}
@@ -2114,8 +2121,8 @@ function vPerfilPublico() {
       <div class="meta">${tempoRelativo(p.criadoEm)}${p.editado ? ' · ' + traduzirTexto('editado') : ''}</div>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
       ${imagemPost(p)}
-      <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${p.id}')">${resumoReacoes(p)}</div><div class="acoes" style="align-items:center;position:relative"><button class="btn-reacao ${p.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${p.id}')">${rotuloReacao(p.minhaReacao)} (${p.amens})</button><span id="reacoes-${p.id}"></span>
-      ${!String(p.id).startsWith('temp') ? `<button class="btn-partilhar" onclick="abrirPartilhar('${p.id}')">${ICO_PARTILHAR}${traduzirTexto('Partilhar')}</button>` : ''}
+      <div class="meta" style="margin-top:8px;cursor:pointer" onclick="quemReagiu('${p.id}')">${resumoReacoes(p)}</div><div class="acoes acoes-linha" style="align-items:center;position:relative"><button class="btn-reacao ${p.minhaReacao ? 'ativo' : ''}" onclick="abrirReacoes('${p.id}')"><span class="rotulo-reacao">${rotuloReacao(p.minhaReacao)} (${p.amens})</span></button><span id="reacoes-${p.id}"></span>
+      ${!String(p.id).startsWith('temp') ? `<button class="btn-partilhar" onclick="abrirPartilhar('${p.id}')">${ICO_PARTILHAR}<span class="rotulo-partilhar">${traduzirTexto('Partilhar')}</span></button>` : ''}
       ${p.membroId === dados.eu.id && p.texto && dentroLimiteEdicao(p.criadoEm) && !String(p.id).startsWith('temp') ? `<button class="btn-editar" style="margin-left:auto" title="${traduzirTexto('Editar publicação')}" aria-label="${traduzirTexto('Editar publicação')}" onclick="editarPublicacao('${p.id}')">${ICO_LAPIS}</button>` : ''}
       ${(p.membroId === dados.eu.id || (souAdmin() && podeModerarAutor(p.membroId))) ? `<button class="btn-lixo" style="${p.membroId === dados.eu.id && p.texto ? '' : 'margin-left:auto'}" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${p.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
       || '<div class="cartao vazio"><b>Sem publicações</b>Este irmão ainda não publicou no mural.</div>');
