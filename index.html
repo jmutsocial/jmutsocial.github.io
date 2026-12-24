@@ -211,12 +211,21 @@ body.escuro .stats-barra .trilho{background:#3a2740}
 .stats-grad-c{stop-color:#6C1C65;stop-opacity:.02}
 .stats-reflexo-a{stop-color:#fff;stop-opacity:.38}
 .stats-reflexo-b{stop-color:#fff;stop-opacity:0}
-.stats-linha{stroke:#6C1C65;stroke-dasharray:1;stroke-dashoffset:1;animation:statsDesenhar 1.25s ease-out forwards}
-.stats-brilho{stroke:#b45aa8;opacity:0;animation:statsSurgir .9s ease-out .45s forwards}
-.stats-area{opacity:0;animation:statsSurgir 1s ease-out .3s forwards}
-.stats-ponto{fill:#fff;stroke:#6C1C65;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:statsPonto .45s cubic-bezier(.34,1.56,.64,1) forwards}
-.stats-valor,.stats-dia{opacity:0;animation:statsSurgir .5s ease-out forwards}
-.stats-barra .trilho i{width:0;animation:statsBarra .9s cubic-bezier(.22,.8,.3,1) forwards}
+/* Estado final por omissão: sem animação, tudo já visível e parado.
+   A animação só corre com .stats-animar, aplicada uma única vez
+   por sessão na primeira abertura das estatísticas (ver JS). */
+.stats-linha{stroke:#6C1C65;stroke-dasharray:1;stroke-dashoffset:0}
+.stats-brilho{stroke:#b45aa8;opacity:1}
+.stats-area{opacity:1}
+.stats-ponto{fill:#fff;stroke:#6C1C65;transform-box:fill-box;transform-origin:center;transform:scale(1)}
+.stats-valor,.stats-dia{opacity:1}
+.stats-barra .trilho i{width:var(--w)}
+.stats-animar .stats-linha{stroke-dashoffset:1;animation:statsDesenhar 1.25s ease-out forwards}
+.stats-animar .stats-brilho{opacity:0;animation:statsSurgir .9s ease-out .45s forwards}
+.stats-animar .stats-area{opacity:0;animation:statsSurgir 1s ease-out .3s forwards}
+.stats-animar .stats-ponto{transform:scale(0);animation:statsPonto .45s cubic-bezier(.34,1.56,.64,1) forwards}
+.stats-animar .stats-valor,.stats-animar .stats-dia{opacity:0;animation:statsSurgir .5s ease-out forwards}
+.stats-animar .stats-barra .trilho i{width:0;animation:statsBarra .9s cubic-bezier(.22,.8,.3,1) forwards}
 @keyframes statsDesenhar{to{stroke-dashoffset:0}}
 @keyframes statsSurgir{to{opacity:1}}
 @keyframes statsPonto{to{transform:scale(1)}}
@@ -225,7 +234,7 @@ body.escuro .stats-linha{stroke:#e0a3d6}
 body.escuro .stats-ponto{fill:#2a1730;stroke:#e0a3d6}
 body.escuro .stats-grad-a{stop-color:#c86bbd;stop-opacity:.55}
 body.escuro .stats-grad-b{stop-color:#8e2a84;stop-opacity:.30}
-@media (prefers-reduced-motion:reduce){.stats-linha,.stats-brilho,.stats-area,.stats-ponto,.stats-valor,.stats-dia,.stats-barra .trilho i{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.stats-barra .trilho i{width:var(--w)}}
+@media (prefers-reduced-motion:reduce){.stats-animar .stats-linha,.stats-animar .stats-brilho,.stats-animar .stats-area,.stats-animar .stats-ponto,.stats-animar .stats-valor,.stats-animar .stats-dia,.stats-animar .stats-barra .trilho i,.stats-animar .stats-balao{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.stats-animar .stats-barra .trilho i{width:var(--w)}}
 
 /* 27: Estatísticas da Direção — proporção atual; o destaque é o
    gráfico central (balão roxo no pico, total/variação, dias).
@@ -257,7 +266,8 @@ body.escuro .stats-grad-b{stop-color:#8e2a84;stop-opacity:.30}
 .stats-total{font-size:24px;font-weight:700;color:#6C1C65;line-height:1.15}
 .stats-delta{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f3e6f1;color:var(--cinza)}
 .stats-delta.sobe{background:#e3f2e8;color:#1e7d4f}.stats-delta.desce{background:#fbe7e5;color:#b3261e}
-.stats-balao{opacity:0;transform-box:fill-box;transform-origin:center bottom;animation:statsPonto .45s cubic-bezier(.34,1.56,.64,1) .85s forwards}
+.stats-balao{opacity:1;transform-box:fill-box;transform-origin:center bottom}
+.stats-animar .stats-balao{opacity:0;transform:scale(0);animation:statsPonto .45s cubic-bezier(.34,1.56,.64,1) .85s forwards}
 .stats-balao rect,.stats-balao polygon{fill:#6C1C65}
 .stats-balao text{fill:#fff;font-weight:700}
 .stats-pico{fill:#fff;stroke:#6C1C65}
@@ -2231,6 +2241,11 @@ function vPerfilPublico() {
 }
 
 let estatisticasCache = null, estatisticasEm = 0, estatisticasPeriodo = 7;
+// A animação do gráfico corre uma única vez por sessão, na primeira
+// abertura das estatísticas. Redesenhos seguintes (atualização de
+// estado, voltar à Direção, mudar período, Atualizar) mostram logo
+// o estado final, parado — sem reanimar.
+let estatisticasAnimacaoFeita = false;
 // Cabeçalho das Estatísticas da Direção (proporção atual do ecrã):
 // título, subtítulo, seletor de período e Exportar discreto.
 function cabecalhoEstatisticas() {
@@ -2507,6 +2522,9 @@ function desenharEstatisticas(caixa) {
       `Aucune interaction enregistrée ces ${periodo} derniers jours.`,
       `No interactions recorded in the last ${periodo} days.`);
   }
+  const animarStats = !estatisticasAnimacaoFeita;
+  estatisticasAnimacaoFeita = true;
+  caixa.classList.toggle('stats-animar', animarStats);
   caixa.innerHTML = cabecalhoEstatisticas() + kpis + blocoAtividade
     + `<div class="stats-bloco"><h4>${esc(traduzirTexto('Interações por tipo'))}</h4>${barras}</div>
     <div class="stats-nota"><b>${esc(traduzirTexto('Destaque'))}</b><p>${esc(nota)}</p></div>
