@@ -353,8 +353,14 @@ const podeModerarAutor = id => id === dados.eu.id || souDirecao()
   || !contaProtegida(membro(id));
 const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
 
-// ---------- idioma PT/FR + modo escuro (preferência do aparelho) ----------
-let idioma = localStorage.getItem('jmut_idioma') || 'pt';
+// ---------- idioma PT/FR/EN + modo escuro (preferência do aparelho) ----------
+// Primeira abertura (sem escolha guardada): segue o idioma do telemóvel.
+// A escolha manual nas definições fica guardada e passa a prevalecer.
+let idioma = localStorage.getItem('jmut_idioma');
+if (!['pt', 'fr', 'en'].includes(idioma)) {
+  const linguaAparelho = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+  idioma = linguaAparelho.startsWith('fr') ? 'fr' : linguaAparelho.startsWith('en') ? 'en' : 'pt';
+}
 const TEXTOS = {
   mural:['Mural','Mur','Wall'], mensagens:['Mensagens','Messages','Messages'], palavra:['Palavra','Parole','Word'],
   oracao:['Oração','Prière','Prayer'], perfil:['Perfil','Profil','Profile'], alertas:['Alertas','Alertes','Alerts'],
