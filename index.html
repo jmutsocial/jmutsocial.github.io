@@ -1389,7 +1389,22 @@ async function partilharFora(post) {
   const autor = post.oficial ? 'JMUT' : (membro(post.membroId).nome || '');
   const texto = [post.texto || '', autor ? '— ' + autor : '',
     traduzirTexto('Rede Social Cristã JMUT')].filter(Boolean).join('\n');
+  const minhaPublicacao = post.membroId === dados.eu.id;
   if (navigator.share) {
+    // Imagem só nas próprias publicações, decisão da direção 2026-12-29.
+    if (minhaPublicacao && post.imagem && navigator.canShare) {
+      try {
+        const resposta = await fetch(post.imagem);
+        const blob = await resposta.blob();
+        const extensao = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        const ficheiro = new File([blob], 'rede-social-jmut.' + extensao, { type: blob.type });
+        const dadosPartilha = { title: 'Rede Social Cristã JMUT', text: texto, files: [ficheiro] };
+        if (navigator.canShare(dadosPartilha)) {
+          await navigator.share(dadosPartilha);
+          return;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
     try { await navigator.share({ title: 'Rede Social Cristã JMUT', text: texto }); }
     catch (e) { /* utilizador cancelou */ }
     return;
