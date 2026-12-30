@@ -69,6 +69,14 @@ nav.abas button.ativa .ico svg{stroke:#6C1C65;fill:#6C1C65}
 .bolha{max-width:78%;min-width:0;padding:9px 12px;border-radius:14px;margin:6px 0;background:#f4eef3;overflow-wrap:break-word}
 .bolha.minha{margin-left:auto;background:var(--roxo);color:#fff}
 .linha-msg{display:flex;gap:8px;min-width:0;max-width:100%}.linha-msg input{flex:1;min-width:0}.linha-msg .btn{flex:none}
+.linha-msg.conversa{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--fundo-teclado,0px);width:min(680px,100%);z-index:6;align-items:flex-end;background:#fff;border-top:1px solid var(--borda);padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 14px rgba(108,28,101,.08)}
+body.teclado-aberto .linha-msg.conversa{padding-bottom:8px}
+body.teclado-aberto nav.abas{display:none!important}
+#nova-msg{flex:1;min-width:0;min-height:44px;max-height:120px;overflow-y:auto;padding:11px;border:1.5px solid var(--roxo);border-radius:22px;font-size:16px;line-height:1.35;outline:none;overflow-wrap:break-word;white-space:pre-wrap;background:#fff;color:var(--texto)}
+#nova-msg:empty:before{content:attr(data-placeholder);color:var(--cinza);pointer-events:none}
+body.escuro .linha-msg.conversa{background:#2a1a2e}
+body.escuro #nova-msg{background:#241627}
+body:has(.linha-msg.conversa) main{padding-bottom:176px}
 h2{color:var(--roxo)}
 .aviso{background:#faf3f9;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px}
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overscroll-behavior:none}input,textarea,select{font-size:16px}.btn-sec{display:block;width:100%;padding:13px;margin-top:10px;background:#fff;color:#6C1C65;border:2px solid #6C1C65;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.btn-sec:active{background:#f7eef6}
@@ -712,8 +720,7 @@ async function verificarVersao() {
   if (aVerificarVersao || aRecarregar || !token || !dados || document.hidden) return;
   // A escrever: não atualiza por cima, como antes.
   const ativo = document.activeElement;
-  if (ativo && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')
-      && ativo.value) return;
+  if (ativo && ((ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA') && ativo.value || ativo.id === 'nova-msg' && ativo.innerText.trim())) return;
   aVerificarVersao = true;
   try {
     const d = await api('versao');
@@ -1005,11 +1012,11 @@ function desenhar() {
   setTimeout(verificarDeclaracaoNascimento, 0);
   // Preserva textos a escrever (e o foco) entre atualizações.
   const camposGuardados = {};
-  document.querySelectorAll('#app input[id], #app textarea[id], #app select[id]')
+  document.querySelectorAll('#app input[id], #app textarea[id], #app select[id], #app [contenteditable][id]')
     .forEach(el => {
       if (el.type === 'password' || el.type === 'file') return;
       if (limparCampos.has(el.id)) return;
-      camposGuardados[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      camposGuardados[el.id] = el.type === 'checkbox' ? el.checked : el.isContentEditable ? el.innerText : el.value;
     });
   const posicaoLeitura = window.scrollY;
   const ativoEl = document.activeElement;
@@ -1046,6 +1053,7 @@ function desenhar() {
   for (const id in camposGuardados) {
     const el = document.getElementById(id); if (!el) continue;
     if (el.type === 'checkbox') el.checked = camposGuardados[id];
+    else if (el.isContentEditable) { if (el.innerText !== camposGuardados[id]) el.textContent = camposGuardados[id]; }
     else if (el.value !== camposGuardados[id]) el.value = camposGuardados[id];
   }
   limparCampos.clear();
@@ -1566,10 +1574,10 @@ function vMensagens() {
           <button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       ${respostaA ? `<div class="citada" style="margin-top:8px"><b>${esc(respostaA.nome)}</b><br>${esc(respostaA.texto)} <button class="btn-mini" onclick="respostaA=null;desenhar()">×</button></div>` : ''}
       ${fotoMensagem ? `<div class="previa-foto"><img src="${fotoMensagem}" alt="Foto escolhida"><button title="Remover foto" aria-label="Remover foto" onclick="fotoMensagem='';desenhar()">${ICO_X}</button></div>` : ''}
-      <div class="linha-msg" style="align-items:center">
+      <div class="linha-msg conversa">
         <label class="btn-ico" title="${tr('foto')}" aria-label="${tr('foto')}">${ICO_IMAGEM}<input type="file" accept="image/*" class="oculto" onchange="escolherFotoMensagem(this)"></label>
         <button class="btn-ico" id="btn-voz" title="Nota de voz" aria-label="Nota de voz" onclick="alternarGravacao(this)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-        <input id="nova-msg" placeholder="${tr('escreveMensagem')}" oninput="avisarDigitando()" onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
+        <div id="nova-msg" contenteditable="true" role="textbox" aria-label="${tr('escreveMensagem')}" data-placeholder="${tr('escreveMensagem')}" enterkeyhint="send" autocomplete="off" autocorrect="on" spellcheck="true" oninput="avisarDigitando()" onpaste="colarTextoSimples(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarMensagem(this.nextElementSibling)}"></div>
         <button class="btn" onclick="enviarMensagem(this)">${tr('enviar')}</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
     if (conversaLidaPara !== conversaCom) {
@@ -1802,8 +1810,25 @@ async function apagarMensagem(id) {
   const d = await api('apagarMensagem', { mensagemId: id, paraTodos: escolha === 'todos' });
   if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
+function colarTextoSimples(e) {
+  e.preventDefault();
+  const texto = (e.clipboardData || window.clipboardData).getData('text');
+  document.execCommand('insertText', false, texto);
+}
+function ajustarCaixaTeclado() {
+  const vv = window.visualViewport;
+  const fundo = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  document.documentElement.style.setProperty('--fundo-teclado', fundo + 'px');
+  document.body.classList.toggle('teclado-aberto', fundo > 80 || document.activeElement?.id === 'nova-msg');
+}
+document.addEventListener('focusin', e => { if (e.target.id === 'nova-msg') ajustarCaixaTeclado(); });
+document.addEventListener('focusout', e => { if (e.target.id === 'nova-msg') setTimeout(ajustarCaixaTeclado, 80); });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', ajustarCaixaTeclado);
+  window.visualViewport.addEventListener('scroll', ajustarCaixaTeclado);
+}
 async function enviarMensagem(btn) {
-  const texto = $('#nova-msg').value.trim();
+  const texto = $('#nova-msg').innerText.trim();
   const imagem = fotoMensagem;
   if (!texto && !imagem) return;
   const fim = ocupado(btn, 'A enviar…');
@@ -1818,7 +1843,7 @@ async function enviarMensagem(btn) {
   const d = await api('enviarMensagem', { paraId: conversaCom, texto, imagem,
     respostaTexto: temp.respostaTexto, respostaNome: temp.respostaNome });
   if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar();
-    const el = $('#nova-msg'); if (el) el.value = texto; avisar(d.erro); }
+    const el = $('#nova-msg'); if (el) el.textContent = texto; avisar(d.erro); }
   fim();
 }
 
